@@ -37,6 +37,7 @@ from __future__ import annotations
 import math
 
 from .base import EquipmentModel, FaultDef, ParamInfo, SignalDef
+from .components.water import WaterConnection
 
 
 def _approach(value: float, target: float, h: float, tau: float) -> float:
@@ -149,6 +150,19 @@ class HotWaterUnitHeater(EquipmentModel):
     ]
 
     # ------------------------------------------------------------------
+
+    def water_connections(self) -> list:
+        """The coil's connection to a hot water plant (docs/AHU_SECTIONS_DESIGN.md, section 5)."""
+        if not hasattr(self, "water"):
+            p = self.p
+            self.water = WaterConnection(
+                self, "hw", "coil", design_gpm=lambda: float(p["hw_flow_gpm"]),
+                flow=lambda: float(getattr(self, "hw_gpm", 0.0)),
+                return_t=lambda: getattr(self, "hw_rwt", p["hw_supply_temp"]),
+                load_btuh=lambda: float(getattr(self, "hw_gpm", 0.0)) * 500.0 * (
+                    p["hw_supply_temp"] - getattr(self, "hw_rwt", p["hw_supply_temp"])),
+                apply=lambda t, dp: p.update(hw_supply_temp=t, hw_dp_pct=dp))
+        return [self.water]
 
     def reset(self) -> None:
         t0 = self.p["initial_space_temp"]

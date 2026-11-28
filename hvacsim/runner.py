@@ -21,7 +21,7 @@ import time
 from collections import deque
 from typing import Any, Dict, List, Optional
 
-from . import bacnet_io
+from . import bacnet_io, connections
 from .config import load_host_config
 from .models import MODELS
 
@@ -180,9 +180,7 @@ class Host:
         self.router = bacnet_io.build_router(h, self.vlan_name, DEMO_LAN if demo else None)
         self.units: List[Any] = [self._make_unit(inst) for inst in cfg["instances"]]
         self.weather = self._link_weather(h.get("weather"))
-        self._link_air()
-        self._link_chw()
-        self._link_hw()
+        connections.link_all(self.units, self.unit)     # water, air (docs/AHU_SECTIONS_DESIGN.md section 5)
         self.gen = self._link_gen()
         self.modbus = self._make_modbus()
         self._step_errors = set()
@@ -193,51 +191,6 @@ class Host:
             from .plant_runner import PlantSim
             return PlantSim(inst, self)
         return UnitSim(inst, self)
-
-    def _link_chw(self) -> None:
-        """Feed AHU cooling coils with `chw_from: <plant>` / `chw_branch: <riser tag>` from the plant."""
-        for u in self.units:
-            name = u.cfg.get("chw_from")
-            if not name:
-                continue
-            try:
-                plant = self.unit(name)
-            except KeyError:
-                log.warning("%s: chw_from %r is not on this host - using its fixed CHW supply parameters", u.name, name)
-                continue
-            if plant.model.TYPE != "chw_plant" or not hasattr(u.model, "cc"):
-                raise SystemExit(f"{u.name}: chw_from must name a chw_plant and the unit needs a cooling coil")
-            tag = str(u.cfg.get("chw_branch") or plant.model.branches[0]["tag"])
-            branch = next((b for b in plant.model.branches if b["tag"].lower() == tag.lower()), None)
-            if branch is None:
-                raise SystemExit(f"{u.name}: chw_branch {tag!r} is not a riser of {name} "
-                                 f"({[b['tag'] for b in plant.model.branches]})")
-            plant.model.ahus.append({"model": u.model, "branch": branch, "name": u.name})
-            u.chw_plant = plant
-
-    def _link_hw(self) -> None:
-        """Feed hot water coils with `hw_from: <plant>` / `hw_branch: <branch tag>` from a hw_plant."""
-        for u in self.units:
-            name = u.cfg.get("hw_from")
-            if not name:
-                continue
-            try:
-                plant = self.unit(name)
-            except KeyError:
-                log.warning("%s: hw_from %r is not on this host - using its fixed HW supply parameters", u.name, name)
-                continue
-            m = u.model
-            kind = {"ahu_vav_econ": "ahu", "vav_rh": "vav", "hw_unit_heater": "uh"}.get(m.TYPE)
-            if plant.model.TYPE != "hw_plant" or kind is None:
-                raise SystemExit(f"{u.name}: hw_from must name a hw_plant, and the unit must be an AHU, VAV or unit heater")
-            tag = str(u.cfg.get("hw_branch") or plant.model.branches[0]["tag"])
-            branch = next((b for b in plant.model.branches if b["tag"].lower() == tag.lower()), None)
-            if branch is None:
-                raise SystemExit(f"{u.name}: hw_branch {tag!r} is not a branch of {name} "
-                                 f"({[b['tag'] for b in plant.model.branches]})")
-            plant.model.loads.append({"kind": kind, "model": m, "branch": branch, "name": u.name})
-            m.hw_plant = plant.model
-            u.hw_plant = plant
 
     def _link_gen(self):
         """Instances with `ats: ATS-n` get their power from that ATS of the generator plant."""
@@ -316,26 +269,6 @@ class Host:
         self.units.remove(wx)
         self.units.insert(0, wx)
         return wx
-
-    def _link_air(self) -> None:
-        """Connect units with `served_by: <AHU>` to that AHU's duct (VAV boxes)."""
-        for u in self.units:
-            name = u.cfg.get("served_by")
-            if not name:
-                continue
-            try:
-                ahu = self.unit(name)
-            except KeyError:
-                raise SystemExit(f"{u.name}: served_by {name!r} is not an instance on this host")
-            if not hasattr(ahu.model, "boxes"):
-                ahu.model.boxes = []
-            u.model.supply = ahu.model
-            ahu.model.boxes.append(u.model)
-            u.served_by = ahu
-        # step order: weather station, then air handlers, then what they serve
-        # (the generator plant steps right after the weather station: it decides who has power)
-        rank = {"weather_station": 0, "gen_plant": 0.5, "ahu_vav_econ": 1, "chw_plant": 3, "hw_plant": 3}
-        self.units.sort(key=lambda u: rank.get(u.model.TYPE, 2))
 
     def _build_demo_controllers(self):
         from .mockalc import AhuDemoLogic, MockController, Thermostat, VavDemoLogic

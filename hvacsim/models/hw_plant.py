@@ -136,7 +136,7 @@ class HwPlant(EquipmentModel):
         self.rows = {g: _rows(lay, g) for g in EQUIPMENT_DEFAULTS}
         self._check_pumps()
         self.header_ctl = self._header_controllers(lay.get("header_sensors"))
-        self.loads: List[Dict[str, Any]] = []      # connected equipment: {"kind", "model", "branch", "name"}
+        self.loads: List[Dict[str, Any]] = []      # water connections fed: {"conn", "branch", "name", "kind"}
         self.utility_ok = True
         self.estop = False
         self._build_meta()
@@ -527,32 +527,12 @@ class HwPlant(EquipmentModel):
             f *= 1.0 + self.fault_value("load_spike") / 100.0
         return f
 
+    def connect_water(self, conn, branch: Dict[str, Any], name: str, kind: str) -> None:
+        """A coil fed from one of this plant's branches (components/water.py)."""
+        self.loads.append({"conn": conn, "branch": branch, "name": name, "kind": kind})
+
     def connected_mbh(self, branch: Dict[str, Any]) -> float:
-        return sum(self._conn_design_gpm(x) * 10.0 for x in self.loads if x["branch"] is branch)
-
-    @staticmethod
-    def _conn_design_gpm(x: Dict[str, Any]) -> float:
-        m = x["model"]
-        if x["kind"] == "ahu":
-            return m.ph.gpm_d + m.hc.gpm_d
-        if x["kind"] == "vav":
-            return float(m.p["reheat_gpm"])
-        return float(m.p["hw_flow_gpm"])
-
-    @staticmethod
-    def _conn_flow(x: Dict[str, Any]) -> tuple:
-        """(gpm, return temp) of connected equipment, from its own model."""
-        m = x["model"]
-        if x["kind"] == "ahu":
-            q = m.ph.flow_gpm + m.hc.flow_gpm
-            t = (m.ph.flow_gpm * m.ph.lwt + m.hc.flow_gpm * m.hc.lwt) / q if q > 0.01 else m.p["hw_supply_temp"]
-            return q, t
-        if x["kind"] == "vav":
-            q = m.coil.flow_gpm
-            return q, (m.coil.lwt if q > 0.01 else m.p["hw_supply_temp"])
-        q = float(m.hw_gpm) if hasattr(m, "hw_gpm") else 0.0
-        t = m.hw_rwt if hasattr(m, "hw_rwt") else m.p["hw_supply_temp"]
-        return q, t
+        return sum(x["conn"].design_gpm() * 10.0 for x in self.loads if x["branch"] is branch)
 
     # ------------------------------------------------------------- hydraulics
 
@@ -728,10 +708,9 @@ class HwPlant(EquipmentModel):
             for x in self.loads:
                 if x["branch"] is not b:
                     continue
-                m = x["model"]
-                m.p["hw_supply_temp"] = round(t_s, 2)
-                m.p["hw_dp_pct"] = max(0.0, min(200.0, 100.0 * b["dp"] / b["dp_d"])) if qs > 1.0 else 0.0
-                gq, gt = self._conn_flow(x)
+                c = x["conn"]
+                c.set_supply(round(t_s, 2), max(0.0, min(200.0, 100.0 * b["dp"] / b["dp_d"])) if qs > 1.0 else 0.0)
+                gq, gt = c.flow(), c.return_t()
                 q_conn += gq
                 t_conn += gq * gt
             b["q_conn"] = q_conn
@@ -746,7 +725,7 @@ class HwPlant(EquipmentModel):
         else:
             self.t_br += (70.0 - self.t_br) * min(1.0, h / 14400.0)
         self.building_mbh = total_load / 1000.0 + sum(
-            max(0.0, self._conn_flow(x)[0] * 500.0 * (t_s - self._conn_flow(x)[1])) / 1000.0 for x in self.loads)
+            max(0.0, x["conn"].flow() * 500.0 * (t_s - x["conn"].return_t())) / 1000.0 for x in self.loads)
 
         # ---------------- expansion tank / loop pressure ----------------
         t_avg = 0.5 * (self.t_s + self.t_br)
@@ -866,5 +845,6 @@ class HwPlant(EquipmentModel):
             "tags": {**{b["pre"]: b["tag"] for b in self.boilers},
                      **{x["pre"]: x["tag"] for g in self.pumps.values() for x in g},
                      **{b["pre"]: b["tag"] for b in self.branches}},
-            "connected": [{"name": x["name"], "kind": x["kind"], "branch": x["branch"]["tag"]} for x in self.loads],
+            "connected": list({x["name"]: {"name": x["name"], "kind": x["kind"], "branch": x["branch"]["tag"]}
+                               for x in self.loads}.values()),
         })

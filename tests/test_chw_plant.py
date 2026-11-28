@@ -375,7 +375,7 @@ async def _ahu_fed():
     try:
         p = host.unit("CHP-1").model
         east = p.branches[0]
-        assert p.ahus and p.ahus[0]["branch"] is east
+        assert p.water_loads and p.water_loads[0]["branch"] is east
         assert p.ahu_tons(east) == pytest.approx(90.0)                 # 180 gpm coil at 12 °F
         host.step(10.0)
         assert host.unit("AHU-1").model.p["chw_supply_temp"] == pytest.approx(p.signals["schws_actual"], abs=0.05)

@@ -293,6 +293,10 @@ class AirUnit(EquipmentModel):
             out.update(sec.contacts())
         return out
 
+    def water_connections(self) -> list:
+        """One connection per water coil (docs/AHU_SECTIONS_DESIGN.md, section 5)."""
+        return [c.conn for c in self.coils]
+
     # connection hooks (docs/AHU_SECTIONS_DESIGN.md section 6; nothing connected by default)
     def space_extra_outflow(self) -> float:
         return 0.0

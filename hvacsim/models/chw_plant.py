@@ -160,7 +160,7 @@ class ChwPlant(EquipmentModel):
         self.layout = lay
         self.rows = {g: _rows(lay, g) for g in EQUIPMENT_DEFAULTS}
         self.header_ctl = self._header_controllers(lay.get("header_sensors"))
-        self.ahus: List[Dict[str, Any]] = []       # AHUs fed from this plant: {"model", "branch"}
+        self.water_loads: List[Dict[str, Any]] = []   # coils fed from this plant: {"conn", "branch", "name", "kind"}
         self.utility_ok = True
         self._build_meta()
         super().__init__(params, seed)
@@ -660,8 +660,12 @@ class ChwPlant(EquipmentModel):
             f *= 1.0 + self.fault_value("load_spike") / 100.0
         return f
 
+    def connect_water(self, conn, branch: Dict[str, Any], name: str, kind: str) -> None:
+        """A coil fed from one of this plant's risers (components/water.py)."""
+        self.water_loads.append({"conn": conn, "branch": branch, "name": name, "kind": kind})
+
     def ahu_tons(self, branch: Dict[str, Any]) -> float:
-        return sum(a["model"].cc.gpm_d / 2.0 for a in self.ahus if a["branch"] is branch)
+        return sum(a["conn"].design_gpm() / 2.0 for a in self.water_loads if a["branch"] is branch)
 
     # ------------------------------------------------------------- hydraulics
 
@@ -930,13 +934,12 @@ class ChwPlant(EquipmentModel):
             b["lwt"], b["load"], b["met"] = lwt, load, met
             # AHUs on this riser
             q_ahu = t_ahu_num = 0.0
-            for a in self.ahus:
+            for a in self.water_loads:
                 if a["branch"] is b:
-                    m = a["model"]
-                    q_ahu += m.cc.flow_gpm
-                    t_ahu_num += m.cc.flow_gpm * m.cc.lwt
-                    m.p["chw_supply_temp"] = round(t_s, 2)
-                    m.p["loop_dp_pct"] = max(0.0, min(200.0, 100.0 * b["dp"] / b["dp_d"])) if qs > 1.0 else 0.0
+                    c = a["conn"]
+                    q_ahu += c.flow()
+                    t_ahu_num += c.flow() * c.return_t()
+                    c.set_supply(round(t_s, 2), max(0.0, min(200.0, 100.0 * b["dp"] / b["dp_d"])) if qs > 1.0 else 0.0)
             b["q_ahu"] = q_ahu
             qb = qbank + b["q_bp"] + q_ahu
             rwt = (qbank * lwt + b["q_bp"] * t_s + t_ahu_num) / qb if qb > 1.0 else b["rwt"]
@@ -948,7 +951,7 @@ class ChwPlant(EquipmentModel):
             tau = p["loop_volume_gal"] / max(den_r, 200.0) * 60.0
             self.t_br += (num_r / den_r - self.t_br) * min(1.0, h / tau)
         self.building_tons = sum(b["load"] for b in self.branches) / 12000.0 + sum(
-            max(0.0, -a["model"].cc.q) / 12000.0 for a in self.ahus)
+            max(0.0, -a["conn"].load_btuh()) / 12000.0 for a in self.water_loads)
 
         # ---------------- condenser water / towers ----------------
         q_c_tot = sum(c["q_c"] for c in self.chillers)

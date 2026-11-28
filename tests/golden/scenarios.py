@@ -413,9 +413,10 @@ def ahu_full() -> List[Dict[str, Any]]:
 
 def _air_units():
     """AHU-1, VAV-1 / VAV-2, UH-1, the CHW and HW plants and WX-1 from station 1, linked by the
-    host's own linking code, without BACnet (deterministic: seeded, fixed clocks)."""
+    host's own linking code (hvacsim.connections), without BACnet (deterministic: seeded, fixed clocks)."""
     from types import SimpleNamespace
 
+    from hvacsim import connections
     from hvacsim.config import load_host_config
     from hvacsim.models import MODELS
     from hvacsim.runner import Host
@@ -436,11 +437,9 @@ def _air_units():
             model = cls(params, seed=seed + 1)
         units.append(SimpleNamespace(name=inst["name"], cfg=inst, model=model, weather=None, weather_params={}))
     bare = SimpleNamespace(units=units)
-    bare.unit = lambda name: next(u for u in bare.units if u.name == name)
+    bare.unit = connections.lookup_in(units)
     Host._link_weather(bare, "WX-1")
-    Host._link_air(bare)
-    Host._link_chw(bare)
-    Host._link_hw(bare)
+    connections.link_all(bare.units, bare.unit)
     return bare
 
 

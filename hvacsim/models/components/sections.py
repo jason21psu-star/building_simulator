@@ -24,6 +24,7 @@ from ..base import FaultDef, ParamInfo, SignalDef
 from .airside import (AIR_LB_PER_CFM_H, SENSIBLE, Actuator, SteamHumidifier, WaterCoil, damper_fraction,
                       equal_percentage, signal_2_10, ssq, ssqrt)
 from .drives import build_drive
+from .water import WaterConnection
 
 _A = "analog"
 DRIVE_FAULTS = {
@@ -431,6 +432,24 @@ class WaterCoilSection(Section):
         self.coil.lwt = self.unit.p.get("initial_zone_temp", 72.0)   # water in the coil starts at room temperature
         self.pos = 0.0
         self.lat = self.coil.lwt
+        if not hasattr(self, "conn"):
+            self.conn = WaterConnection(
+                self.unit, self.medium, f"{self.tag} ({self.name.lower()})", design_gpm=lambda: self.coil.gpm_d,
+                flow=lambda: self.coil.flow_gpm, return_t=self._return_t, load_btuh=lambda: self.coil.q,
+                apply=self._apply, plant=sp.get("from"), branch=sp.get("branch"))
+
+    def _return_t(self) -> float:
+        """Water leaving the coil; a coil with (almost) no flow returns the supply temperature (HW)."""
+        if self.cooling or self.coil.flow_gpm > 0.01:
+            return self.coil.lwt
+        return self.conn.supply_t if self.conn.supply_t is not None else self.p["hw_supply_temp"]
+
+    def _apply(self, t: float, dp_pct: float) -> None:
+        """A plant's branch supply: also shown as the unit's plant conditions."""
+        if self.cooling:
+            self.p["chw_supply_temp"], self.p["loop_dp_pct"] = t, dp_pct
+        else:
+            self.p["hw_supply_temp"], self.p["hw_dp_pct"] = t, dp_pct
 
     def actuate(self, h: float) -> None:
         u = self.unit
@@ -441,14 +460,20 @@ class WaterCoilSection(Section):
     def supply(self) -> Tuple[float, float]:
         """(entering water temperature, flow factor) from the coil's water supply."""
         u, p = self.unit, self.unit.p
+        conn = getattr(self, "conn", None)
+        fed = conn is not None and conn.supply_t is not None          # a plant feeds this coil
         if self.cooling:
+            supply = conn.supply_t if fed else p["chw_supply_temp"]
+            dp = conn.dp_pct if fed else p["loop_dp_pct"]
             if u.fault("chw_plant_off"):
-                return p["chw_supply_temp"], 0.0
-            t = u.fault_value("chw_warm") if u.fault("chw_warm") else p["chw_supply_temp"]
-            return t, math.sqrt(max(0.0, p["loop_dp_pct"]) / 100.0)
+                return supply, 0.0
+            t = u.fault_value("chw_warm") if u.fault("chw_warm") else supply
+            return t, math.sqrt(max(0.0, dp) / 100.0)
+        supply = conn.supply_t if fed else p["hw_supply_temp"]
+        dp = conn.dp_pct if fed else p["hw_dp_pct"]
         if u.fault("hw_plant_off"):
-            return p["hw_supply_temp"], 0.0
-        return p["hw_supply_temp"], math.sqrt(max(0.0, p["hw_dp_pct"]) / 100.0)
+            return supply, 0.0
+        return supply, math.sqrt(max(0.0, dp) / 100.0)
 
     def air(self, h: float, a: AirState, q: float, q_coil: float, pa: float) -> AirState:
         ewt, fac = self.supply()

@@ -25,6 +25,7 @@ from typing import Any, Optional
 from .. import psychro
 from .base import EquipmentModel, FaultDef, ParamInfo, SignalDef
 from .components.airside import AIR_LB_PER_CFM_H, SENSIBLE, Actuator, WaterCoil, equal_percentage, signal_2_10
+from .components.water import WaterConnection
 
 WEEKDAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
 ZONE_TYPES = ["interior", "north", "south", "east", "west", "conference"]
@@ -131,6 +132,15 @@ class VavReheat(EquipmentModel):
     def __init__(self, params=None, seed=None):
         self.supply = None          # the AHU model serving this box (set by the host)
         super().__init__(params, seed)
+        p = self.p
+        self.water = WaterConnection(
+            self, "hw", "reheat coil", design_gpm=lambda: float(p["reheat_gpm"]), flow=lambda: self.coil.flow_gpm,
+            return_t=lambda: self.coil.lwt if self.coil.flow_gpm > 0.01 else p["hw_supply_temp"],
+            load_btuh=lambda: self.coil.q, apply=lambda t, dp: p.update(hw_supply_temp=t, hw_dp_pct=dp))
+
+    def water_connections(self) -> list:
+        """The reheat coil's connection to a hot water plant (docs/AHU_SECTIONS_DESIGN.md, section 5)."""
+        return [self.water]
 
     def reset(self) -> None:
         p = self.p
