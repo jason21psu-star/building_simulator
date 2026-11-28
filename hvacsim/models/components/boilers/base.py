@@ -48,6 +48,9 @@ class Boiler(BoilerCore, VendorEquipment):
     WRITE_ROLES = WRITE_ROLES
     READ_ROLES = READ_ROLES
     BMS_MODES: Tuple[str, ...] = ("rate",)
+    # generic faults that on this vendor only raise a warning and keep it firing
+    # (e.g. the AERCO's inlet sensor faults 56 / 57); every other generic fault stops it
+    WARNING_FAULTS: Tuple[str, ...] = ()
 
     louver_ok = True
     gas_ok = True

@@ -38,6 +38,12 @@ are in **[BOILER_CREST.md](BOILER_CREST.md)** (design:
 [CREST_DESIGN.md](CREST_DESIGN.md)). The *(A)* values this section used to
 carry are replaced there.
 
+**B-3 on station 1 is an AERCO Benchmark 4000** (Edge [i] controller), so the
+plant is mixed. Its sequence, Direct Drive start / stop levels, BAS Comm
+Timeout and table 6 codes are in **[BOILER_AERCO_BMK.md](BOILER_AERCO_BMK.md)**
+(design: [AERCO_BMK_DESIGN.md](AERCO_BMK_DESIGN.md)). The plant's flow and
+louver end switch are its Remote Interlock and Delayed Interlock.
+
 - **Rating:** 3,999 MBH input each, condensing, 20:1 turndown (200-3,999 MBH).
 - **Design flow:** about 400 gpm at a 20 °F ΔT.
 - **Control:** BMS firing rate by default (`boiler_bms_mode: rate`), or BMS

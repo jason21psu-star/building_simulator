@@ -14,6 +14,10 @@
 #      Coils = 1 and AV2 Rate Command, and must keep writing inside the
 #      boiler's BAS timer (120 s).  A boiler row with model
 #      lochinvar_crest_modbus and a unit_id is served on Modbus TCP instead.
+#      A row with model aerco_bmk is an AERCO Benchmark 4000 with the Edge
+#      controller (docs/BOILER_AERCO_BMK.md): AV12 SH Operating Mode = 2 /
+#      AV13 Remote Signal = 3, AV1 Net Direct Drive = valve %, AV80 Remote
+#      Disable Code 0 / 85; aerco_bmk_modbus with a unit_id for Modbus TCP.
 #    one I/O device per ALC controller (plant.io_devices): the BO/AO objects
 #      the controller's network outputs write ("the field wiring")
 #  Sensor values are written into the controllers' out-of-service inputs by
@@ -41,7 +45,7 @@ equipment:
     occ_end: 18.0
     boiler_bms_mode: rate          # rate (AV2 = firing rate %) or setpoint (AV2 = % of the 0-10 V span)
     boiler_hw_enable: false        # hardwired Enable made: boilers keep heating on their own after a BAS loss
-    boiler: {}                     # Crest display settings, e.g. {bas_timer_s: 60, anti_cycle_s: 120}
+    boiler: {}                     # vendor settings, per model: {lochinvar_crest: {bas_timer_s: 60}, aerco_bmk: {bas_timeout_s: 120}}
 
 plant:
   # which ALC controller gets each plant sensor (defaults shown)

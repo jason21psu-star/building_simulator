@@ -138,7 +138,7 @@ instances:
     template: templates/hw_plant.yaml
     ats: ATS-3
     plant:
-      boilers: hw_plant/boilers.csv                 # tag, sim_device, mac, controller_device, size ...
+      boilers: hw_plant/boilers.csv                 # tag, sim_device, mac, controller_device, model ... (B-3: AERCO)
       primary_pumps: hw_plant/primary_pumps.csv     # one per boiler (boiler column)
       secondary_pumps: hw_plant/secondary_pumps.csv
       branches: hw_plant/hw_branches.csv            # remote DP, end-of-branch temp, 3-way valve

@@ -35,6 +35,10 @@ class _M(EquipmentModel):
 
 
 def test_every_object_type_supports_cov_detection():
+    asyncio.run(_detection())                     # bacpypes3 objects need a running loop
+
+
+async def _detection():
     m = _M({})
     bacnet_io.make_virtual_network("cov-vlan")
     app = bacnet_io.build_node({"name": "COV-T", "device_instance": 4019999, "mac": 99}, "cov-vlan", 5099)

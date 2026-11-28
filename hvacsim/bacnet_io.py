@@ -104,8 +104,20 @@ class _Stamped:
     """Mix-in: remember when Present_Value was last written over the network (comm-loss supervision)."""
 
     _last_write: float = 0.0
+    _range = None                                # (min, max) or a list of allowed values: others are refused
 
     async def write_property(self, attr, value, index=None, priority=None):  # type: ignore[override]
+        if attr in ("presentValue", PropertyIdentifier.presentValue) and self._range is not None:
+            try:
+                v = float(value)
+            except (TypeError, ValueError):
+                v = None                         # Null (relinquish) or a non-numeric value
+            if v is not None:
+                r = self._range
+                ok = (any(abs(v - a) < 1e-6 for a in r) if isinstance(r, list)
+                      else r[0] - 1e-6 <= v <= r[1] + 1e-6)
+                if not ok:
+                    raise PropertyError("valueOutOfRange")
         await super().write_property(attr, value, index, priority)
         if attr in ("presentValue", PropertyIdentifier.presentValue):
             self._last_write = time.monotonic()
@@ -399,6 +411,10 @@ def add_command_points(app: Application, model: EquipmentModel, cfg: List[Dict[s
             kwargs["covIncrement"] = _cov_increment(c)
         obj = cls(**kwargs)
         obj._watchdog = bool(c.get("comm_watchdog", False))
+        if c.get("allowed") is not None:
+            obj._range = [float(x) for x in c["allowed"]]
+        elif c.get("min") is not None and c.get("max") is not None:
+            obj._range = (float(c["min"]), float(c["max"]))
         app.add_object(obj)
         points.append(CommandPoint(c["name"], objid, c["input"], obj))
     return points, params

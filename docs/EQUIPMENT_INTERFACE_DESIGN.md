@@ -193,6 +193,9 @@ uses a plant sensor instead). Every write role must exist.
 | `points()` | current value of every object in `OBJECTS`, by key |
 | `status()` | a dict for the web page: `text` (the panel's own status line), `state` (generic: off / starting / running / stopping / alarm / lockout / local), `codes` (active codes with texts) |
 | `reset_state()` | back to power-up state |
+| `CMD_RANGES` / `cmd_range(key, cfg)` | what the BAS may write to a command object: (min, max) or a set of allowed values. BACnet refuses others with `value-out-of-range`, Modbus with exception 03 (added for the AERCO) |
+| `objects_for(cfg)` | the integration list for one CSV row, when a setting changes its units (the AERCO's BAS Temp Format) |
+| Modbus encodings | 7th `OBJECTS` element: a scale, `"float32"` or `"u32"` (32-bit counter, high word first) |
 
 ### Instructor faults
 
@@ -295,6 +298,11 @@ These are today's Crest fault keys: `ignition_fail`, `flame_unstable`,
 `high_limit_trip`, `lwco_trip`, `flow_sw_open`, `flow_sw_stuck`,
 `flue_blocked`, `gas_valve`, `hx_scaled`, `supply_sensor_open` / `_short`,
 `return_sensor_open` / `_short`, and `comm_loss` (Crest `gateway_offline`).
+
+A vendor whose control only warns on some of them lists them in
+`WARNING_FAULTS` (the AERCO's inlet sensor faults 56 / 57). The conformance
+test then checks that it keeps firing and shows a code, in place of "stops
+firing".
 
 ## 6. Generator interface
 
@@ -423,7 +431,7 @@ Common choices for a building like this:
 |---|---|---|---|
 | Chiller | **Trane CenTraVac** (CVHF/CVHH, Tracer AdaptiView UC800) | BACnet | Tracer AdaptiView BACnet points list, diagnostics list, operating sequence (IOM) |
 | Chiller | Carrier AquaEdge 19DV (PIC 6) | BACnet | PIC 6 controls and BACnet points manual |
-| Boiler | **AERCO Benchmark** (BMK Edge) | BACnet or Modbus | Edge controller manual (Modbus/BACnet points, fault messages, sequence) |
+| Boiler | **AERCO Benchmark** (BMK Edge) — built, [BOILER_AERCO_BMK.md](BOILER_AERCO_BMK.md) | BACnet or Modbus | Edge controller manual (Modbus/BACnet points, fault messages, sequence) |
 | Boiler | Cleaver-Brooks ClearFire-CE (Falcon control) | Modbus | Falcon Modbus map, ClearFire manual |
 | Generator | **Caterpillar G3512 / EMCP 4.4** | Modbus (RTU, behind a gateway shown as TCP) | EMCP 4.4 Modbus data link manual, event code list |
 | Generator | Kohler KG series / Decision-Maker 6000 | Modbus | DEC 6000 Modbus register list |

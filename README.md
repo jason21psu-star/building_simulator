@@ -29,7 +29,7 @@ that network, the same way MS/TP devices sit behind a router:
            ├── SF-4-VFD  device 4010014  address 5001:14  Yaskawa Z1000 BACnet objects (fieldbus)
            ├── CH-1…3    device 4010031-033  address 5001:31-33  CH-1/2 YORK YK OptiView, CH-3 Trane CVHE Symbio 800 (Mode B)
            ├── CHP-1 I/O device 4010041-044  address 5001:41-44  plant BO/AO terminals for ALC 241001-241004
-           ├── B-1…3     device 4010051-053  address 5001:51-53  Lochinvar Crest BMS objects (Mode B)
+           ├── B-1…3     device 4010051-053  address 5001:51-53  B-1/2 Lochinvar Crest, B-3 AERCO Benchmark 4000 Edge (Mode B)
            ├── HWP-1 I/O device 4010061-064  address 5001:61-64  plant BO/AO terminals for ALC 242001-242012
            └── GEN-PLANT-1 I/O  device 4010071  address 5001:71  ATS contacts / transfer inhibits for ALC 243001
   192.168.0.79:502  Modbus TCP: GEN-1…4 = unit IDs 1-4 (PowerCommand 3.x map), paralleling master = unit ID 5
@@ -56,7 +56,7 @@ that network, the same way MS/TP devices sit behind a router:
 | `ahu_vav_econ` | A (virtual I/O) | VAV AHU with economizer, 4-fan supply array with barometric dampers, return fan: 5 ACH580-style drives, preheat / CHW / HW coils with 2-way valves, steam humidifier with high limit, freezestat / high-static / smoke safety chain to drive DI4, aggregate VAV + building model. 43 hardware points. See [docs/AHU_DESIGN.md](docs/AHU_DESIGN.md) |
 | `vav_rh` | A (virtual I/O) | Single-duct VAV with HW reheat, no fan: integrated 154 s damper actuator, airflow in cfm, 2-10 V reheat valve, zone with loads / humidity / CO2, zone sensor setpoint adjust (±1-5 °F) and override button (+30 min, max 120). Sits in an AHU's duct (`served_by`). Boxes come from a CSV schedule. See [docs/VAV_DESIGN.md](docs/VAV_DESIGN.md) |
 | `chw_plant` | A + B | Chilled water plant: YORK YK VSD and Trane CenTraVac chillers (Mode B, their own BACnet object lists and codes), headered primary / condenser pumps and UPS-backed secondary pumps on ACH580 drives, motorized isolation valves with end switches, cooling tower cells with basins / bypass / equalizer, stratified thermal storage tanks as the decoupler, risers with remote DP, building load, utility power failure. Equipment from one CSV per type. See [docs/CHILLER_PLANT_DESIGN.md](docs/CHILLER_PLANT_DESIGN.md) |
-| `hw_plant` | A + B | Hot water plant: Lochinvar Crest condensing boilers (Mode B, BMS enable + firing rate, ignition sequence, blocking / lockout codes, efficiency by return temperature), dedicated primary pumps and headered secondary pumps on ACH580 drives, common-pipe decoupler with a bidirectional flow meter, branches with remote DP and end-of-branch 3-way valves, combustion air louver, gas pressure, emergency stop, expansion tank / loop pressure, OA-driven heating load with morning warm-up, utility power failure. Feeds AHU-1, the VAV reheat coils and UH-1. See [docs/HW_PLANT_DESIGN.md](docs/HW_PLANT_DESIGN.md) |
+| `hw_plant` | A + B | Hot water plant: Lochinvar Crest and AERCO Benchmark condensing boilers (Mode B, BMS enable + firing rate, ignition sequence, blocking / lockout codes, efficiency by return temperature), dedicated primary pumps and headered secondary pumps on ACH580 drives, common-pipe decoupler with a bidirectional flow meter, branches with remote DP and end-of-branch 3-way valves, combustion air louver, gas pressure, emergency stop, expansion tank / loop pressure, OA-driven heating load with morning warm-up, utility power failure. Feeds AHU-1, the VAV reheat coils and UH-1. See [docs/HW_PLANT_DESIGN.md](docs/HW_PLANT_DESIGN.md) |
 | `gen_plant` | A + B (Modbus TCP) | Natural gas generator plant: 4 × 1,000 kW Cummins gensets paralleled N+1, each a Modbus TCP unit serving the PowerCommand 3.x register map (run states, metering, NFPA 110 bitmaps, real fault codes, remote start / fault reset), a DMC 1500-style paralleling master (unit 5), ATSs with open transition to the generators and closed transition back, ALC transfer inhibits, load demand, frequency dips on load steps, overload shedding and underfrequency trips. Every other instance gets its power from an ATS (`ats: ATS-n`). See [docs/GENERATOR_DESIGN.md](docs/GENERATOR_DESIGN.md) |
 | `vfd_fan` | A or B | A VFD driving a plenum fan, **ABB ACH580 or Yaskawa Z1000** (`drive_model`): keypad Hand/Off/Auto, the drive's own parameters, terminals and fault codes, hardwired or BACnet fieldbus control. See [docs/VFD_ACH580.md](docs/VFD_ACH580.md), [docs/VFD_Z1000.md](docs/VFD_Z1000.md) |
 
@@ -341,6 +341,14 @@ Communication Instructions ([docs/BOILER_CREST.md](docs/BOILER_CREST.md)).
 - **Modbus:** a boiler row with `model: lochinvar_crest_modbus` and a
   `unit_id` is on Modbus TCP instead (port 5022).
 
+**B-3 is an AERCO Benchmark 4000** with the Edge [i] controller
+([docs/BOILER_AERCO_BMK.md](docs/BOILER_AERCO_BMK.md)): AI and AV objects
+only, no enable point. The ALC writes `SH Operating Mode` (AV12) = 2 Direct
+Drive, `Remote Signal` (AV13) = 3 BAS, `Net Direct Drive` (AV1) = valve %
+(starts at 27 %, stops at 23 %) and `Remote Disable Code` (AV80) 0 / 85, inside
+the 60 s BAS Comm Timeout. It reports one `Message Code` (AI0) and `Unit
+Status` (AI1), in °F. Out-of-range writes are refused.
+
 **Power and emergency stop.** A utility outage drops the boilers, all pumps
 and the louver; nothing latches. The boiler room E-stop on the plant page
 removes boiler power only.
@@ -443,7 +451,7 @@ The `model` column in the plant CSV picks the vendor, row by row:
 | Plant | CSV | Registered models (default first) |
 |---|---|---|
 | Chilled water | `chillers.csv` | `york_yk`, `trane_cvhe`, `trane_cvhe_modbus` |
-| Hot water | `boilers.csv` | `lochinvar_crest`, `lochinvar_crest_modbus` |
+| Hot water | `boilers.csv` | `lochinvar_crest`, `lochinvar_crest_modbus`, `aerco_bmk`, `aerco_bmk_modbus` |
 | Generator | `generators.csv` | `cummins_pcc33` |
 
 **What a swap changes:**
@@ -498,7 +506,7 @@ hvacsim/
   models/components/hydronic.py  Pumps, isolation valves, pump/system solves, stratified tank, R-134a
   models/components/tower.py     Cooling tower cell with basin
   models/hw_plant.py     Hot water plant (boilers, primary/secondary, decoupler, branches)
-  models/components/boilers/     Boiler interface, shared HX core, lochinvar_crest.py (Crest + BMS objects, assumed)
+  models/components/boilers/     Boiler interface, shared HX core, lochinvar_crest.py (Crest), aerco_bmk.py (AERCO Benchmark, Edge)
   models/gen_plant.py    Generator plant: paralleling master, ATSs, bus, load shedding, power to instances
   models/components/gensets/     Genset interface, shared engine core, cummins_pcc33.py (PowerCommand 3.3 registers)
   modbus_tcp.py          Modbus TCP server (gateway with unit IDs) and client

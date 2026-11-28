@@ -26,6 +26,8 @@ from typing import Any, Dict, List, Optional, Tuple, Type
 
 from ..base import ParamInfo, SignalDef, coerce
 
+ILLEGAL_VALUE = 0x03                             # Modbus exception: value refused
+
 # generic web page states, whatever the vendor's own status texts are
 STATES = ("off", "starting", "running", "stopping", "alarm", "lockout", "local", "no_power")
 
@@ -56,6 +58,7 @@ class VendorEquipment:
     BINARY_TEXTS: Dict[str, Tuple[str, str]] = {}      # per-object active / inactive texts (overrides the above)
     CMD_STATES: Dict[str, Tuple[Dict[int, str], int]] = {}   # multi-state command objects: (texts by code, count)
     HARDWIRED_INPUTS: Dict[str, Tuple[str, bool]] = {}  # field contacts the plant wires: key -> (description, normal)
+    CMD_RANGES: Dict[str, Any] = {}              # command key -> (min, max) or a set of allowed values (BAS units)
     DEVICE_MODEL_NAME = ""                       # BACnet device model name
     DEFAULT_DESCRIPTION = ""                     # device description when the CSV row has none
 
@@ -94,6 +97,26 @@ class VendorEquipment:
     @classmethod
     def fault_aliases(cls) -> Dict[str, str]:
         return {g: k for g, k in cls.FAULT_ALIASES.items() if g != k}
+
+    @classmethod
+    def objects_for(cls, cfg: Optional[Dict[str, Any]] = None) -> List[Tuple]:
+        """The integration list for one CSV row (a vendor whose units depend on a setting overrides it)."""
+        return cls.OBJECTS
+
+    @classmethod
+    def cmd_range(cls, key: str, cfg: Optional[Dict[str, Any]] = None) -> Any:
+        """(min, max), a set of allowed values, or None: what the BAS may write to a command object."""
+        return cls.CMD_RANGES.get(key)
+
+    def bas_value_ok(self, key: str, value: Any) -> bool:
+        """Would the equipment accept this BAS write?  (BACnet value-out-of-range / Modbus exception 03.)"""
+        r = self.cmd_range(key, getattr(self, "cfg", None))
+        if r is None or isinstance(value, bool):
+            return True
+        v = float(value)
+        if isinstance(r, (set, frozenset)):
+            return any(abs(v - float(a)) < 1e-6 for a in r)
+        return float(r[0]) - 1e-6 <= v <= float(r[1]) + 1e-6
 
     @classmethod
     def cmd_keys(cls) -> List[str]:
@@ -194,8 +217,9 @@ class VendorEquipment:
     # ---------------------------------------------------------------- Modbus (PROTOCOL "modbus_tcp")
     # A Modbus vendor lists its points in OBJECTS with kind coil (0xxxx), discrete-input (1xxxx),
     # input-register (3xxxx) or holding-register (4xxxx), numbered as its manual numbers them,
-    # and an optional 7th element: the scale (register = value x scale, default 1) or "float32"
-    # (IEEE 754 in two registers, high word first).  16-bit values are two's complement.
+    # and an optional 7th element: the scale (register = value x scale, default 1), "float32"
+    # (IEEE 754 in two registers, high word first) or "u32" (unsigned 32-bit integer in two
+    # registers, high word first).  16-bit values are two's complement.
     # A vendor with other encodings overrides modbus_registers() / modbus_write() (the Cummins does).
     UNLISTED_REGISTER = 0                        # what a read of an unlisted register in a block returns
     MODBUS_KINDS = ("coil", "discrete-input", "input-register", "holding-register")
@@ -219,6 +243,10 @@ class VendorEquipment:
             elif enc == "float32":
                 hi, lo = struct.unpack(">HH", struct.pack(">f", float(v)))
                 out[reg], out[reg + 1] = hi, lo
+                tables.setdefault(reg // 10000, []).append(reg + 1)
+            elif enc == "u32":
+                n = max(0, min(0xFFFFFFFF, int(float(v))))
+                out[reg], out[reg + 1] = n >> 16, n & 0xFFFF
                 tables.setdefault(reg // 10000, []).append(reg + 1)
             else:
                 out[reg] = int(round(float(v) * float(enc))) & 0xFFFF
@@ -295,7 +323,7 @@ def _msv_states(role: Tuple) -> List[str]:
 def signal_defs(cls: Type[VendorEquipment], pre: str, cfg: Dict[str, Any]) -> Tuple[List[SignalDef], List[SignalDef]]:
     """Model inputs (the BAS's command objects) and signals (everything it reads), named pre.key."""
     inputs, signals = [], []
-    for kind, _a, oname, key, units, role in (o[:6] for o in cls.OBJECTS):
+    for kind, _a, oname, key, units, role in (o[:6] for o in cls.objects_for(cfg)):
         name = f"{pre}.{key}"
         if role == "cmd":
             if kind.startswith("binary") or kind == "coil":
@@ -315,7 +343,7 @@ def bacnet_device(cls: Type[VendorEquipment], row: Dict[str, Any], kind: str) ->
     """One BACnet device (plant_runner format) for a unit whose vendor speaks BACnet."""
     pre = row["pre"]
     cmds, mons = [], []
-    for okind, n, oname, key, units, role in (o[:6] for o in cls.OBJECTS):
+    for okind, n, oname, key, units, role in (o[:6] for o in cls.objects_for(row)):
         obj = f"{okind},{n}"
         if role == "cmd":
             d = {"object": obj, "name": oname, "input": f"{pre}.{key}", "description": oname,
@@ -327,6 +355,11 @@ def bacnet_device(cls: Type[VendorEquipment], row: Dict[str, Any], kind: str) ->
                 d["states"] = state_texts(*cls.CMD_STATES[key])
             else:
                 d["units"] = units
+            rng = cls.cmd_range(key, row)
+            if isinstance(rng, (set, frozenset)):
+                d["allowed"] = sorted(float(x) for x in rng)
+            elif rng is not None:
+                d["min"], d["max"] = float(rng[0]), float(rng[1])
             cmds.append(d)
         elif isinstance(role, tuple):
             mons.append({"object": obj, "name": oname, "signal": f"{pre}.{key}", "states": _msv_states(role)})
@@ -370,7 +403,8 @@ class VendorModbusUnit:
             self._regs, self._t = self.unit.modbus_registers(), self.plant.sim_time
         return self._regs.get(reg)
 
-    def write(self, reg: int, value: int) -> bool:
+    def write(self, reg: int, value: int) -> Any:
+        """True = written; False = not writable (exception 02); an int = that exception code."""
         cls = type(self.unit)
         cmd = cls.modbus_command(reg)
         if cmd is None:
@@ -391,7 +425,9 @@ class VendorModbusUnit:
         v = value - 65536 if value >= 32768 else value
         return self._set(key, v / float(enc))
 
-    def _set(self, key: str, value: Any) -> bool:
+    def _set(self, key: str, value: Any) -> Any:
+        if not self.unit.bas_value_ok(key, value):
+            return ILLEGAL_VALUE                      # exception 03: the equipment refuses the value
         self.plant.set_input(f"{self.row['pre']}.{key}", value)
         self.unit.bas_last_write = time.monotonic()
         self._t = None

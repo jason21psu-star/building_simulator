@@ -1,6 +1,14 @@
 # AERCO Benchmark 4000 with Edge controller: design (for review)
 
-Status: **for review, nothing built.** This is the second boiler behind the
+Status: **built** (user doc: [BOILER_AERCO_BMK.md](BOILER_AERCO_BMK.md)).
+All eight questions in section 8 were built with their proposed defaults, with
+one change: OMM-0145's safety test (section 5) shows no ignition retry when
+there is no flame at ignition, so `ignition_fail` gives 22 straight away; the
+retry cycle (50 / 51 / 49) applies to a flame lost while running. Other
+additions: Remote Signal other than BAS, or a Direct Drive value above 100,
+gives 39 / 40; 25 Loss of Power shows until the unit fires again.
+
+This is the second boiler behind the
 boiler interface ([EQUIPMENT_INTERFACE_DESIGN.md](EQUIPMENT_INTERFACE_DESIGN.md)),
 next to the Lochinvar Crest. It is one new file,
 `components/boilers/aerco_bmk.py`, registered as `aerco_bmk` (BACnet) and

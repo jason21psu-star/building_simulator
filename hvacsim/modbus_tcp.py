@@ -29,6 +29,13 @@ MAX_BITS = 2000
 ILLEGAL_FUNCTION, ILLEGAL_ADDRESS, ILLEGAL_VALUE, GATEWAY_NO_RESPONSE = 0x01, 0x02, 0x03, 0x0B
 
 
+def _write_exc(exc, result, start, count, why, base=40001):
+    """A unit's write result: False = not writable (02); an int = the unit's own exception code."""
+    if isinstance(result, int) and not isinstance(result, bool) and result:
+        return exc(result, start, count, f"value refused - exception {result:02X}", base)
+    return exc(ILLEGAL_ADDRESS, start, count, why, base)
+
+
 class ModbusTcpServer:
     def __init__(self, units: Dict[int, Any], bind: str = "0.0.0.0", port: int = 502, name: str = "modbus"):
         self.units = units
@@ -136,8 +143,9 @@ class ModbusTcpServer:
             addr, val = struct.unpack(">HH", pdu[1:5])
             if val not in (0xFF00, 0x0000):
                 return exc(ILLEGAL_VALUE, addr, 1, "coil value not FF00 / 0000 - exception 03", 1)
-            if not unit.write(1 + addr, 1 if val else 0):
-                return exc(ILLEGAL_ADDRESS, addr, 1, f"{1 + addr:05d} not writable - exception 02", 1)
+            r = unit.write(1 + addr, 1 if val else 0)
+            if not r or (isinstance(r, int) and not isinstance(r, bool)):
+                return _write_exc(exc, r, addr, 1, f"{1 + addr:05d} not writable - exception 02", 1)
             self._note(peer, uid, fc, addr, 1, "ok", 1)
             return pdu[:5]
         if fc == 15:                                  # write multiple coils
@@ -151,16 +159,18 @@ class ModbusTcpServer:
                 if unit.read(1 + start + i) is None:
                     return exc(ILLEGAL_ADDRESS, start, count, f"{1 + start + i:05d} not implemented - exception 02", 1)
             for i in range(count):
-                if not unit.write(1 + start + i, (data[i // 8] >> (i % 8)) & 1):
-                    return exc(ILLEGAL_ADDRESS, start, count, f"{1 + start + i:05d} not writable - exception 02", 1)
+                r = unit.write(1 + start + i, (data[i // 8] >> (i % 8)) & 1)
+                if not r or (isinstance(r, int) and not isinstance(r, bool)):
+                    return _write_exc(exc, r, start, count, f"{1 + start + i:05d} not writable - exception 02", 1)
             self._note(peer, uid, fc, start, count, "ok", 1)
             return pdu[:5]
         if fc == 6:
             if len(pdu) < 5:
                 return exc(ILLEGAL_VALUE)
             addr, val = struct.unpack(">HH", pdu[1:5])
-            if not unit.write(40001 + addr, val):
-                return exc(ILLEGAL_ADDRESS, addr, 1, f"{40001 + addr} not writable - exception 02")
+            r = unit.write(40001 + addr, val)
+            if not r or (isinstance(r, int) and not isinstance(r, bool)):
+                return _write_exc(exc, r, addr, 1, f"{40001 + addr} not writable - exception 02")
             self._note(peer, uid, fc, addr, 1, "ok")
             return pdu[:5]
         if fc == 16:
@@ -174,8 +184,9 @@ class ModbusTcpServer:
                 if unit.read(40001 + start + i) is None:
                     return exc(ILLEGAL_ADDRESS, start, count, f"{40001 + start + i} not implemented - exception 02")
             for i, v in enumerate(vals):
-                if not unit.write(40001 + start + i, v):
-                    return exc(ILLEGAL_ADDRESS, start, count, f"{40001 + start + i} not writable - exception 02")
+                r = unit.write(40001 + start + i, v)
+                if not r or (isinstance(r, int) and not isinstance(r, bool)):
+                    return _write_exc(exc, r, start, count, f"{40001 + start + i} not writable - exception 02")
             self._note(peer, uid, fc, start, count, "ok")
             return pdu[:5]
         return exc(ILLEGAL_FUNCTION, why=f"function {fc} - exception 01")

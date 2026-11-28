@@ -255,6 +255,9 @@ def test_boiler_generic_faults(model):
         run_b(u, 300)
         f.add(cls.fault_key(g))
         run_b(u, 60)
+        if g in cls.WARNING_FAULTS:                  # this vendor only warns, and keeps firing
+            assert u.flame and not u.alarm and len(u.codes()) > 1, g
+            continue
         assert not u.flame, g
     # stuck flow switch: fires with no flow; scaled HX: lower efficiency
     f = set()
