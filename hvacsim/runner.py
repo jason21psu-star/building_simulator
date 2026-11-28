@@ -271,7 +271,7 @@ class Host:
         return wx
 
     def _build_demo_controllers(self):
-        from .mockalc import AhuDemoLogic, MockController, Thermostat, VavDemoLogic
+        from .mockalc import AhuDemoLogic, DoasDemoLogic, MockController, Thermostat, VavDemoLogic
 
         mocks: Dict[int, MockController] = {}
 
@@ -308,6 +308,8 @@ class Host:
                     zone_name = name
             if demo_cfg.get("logic") == "ahu":
                 mock.logics.append(AhuDemoLogic(mock, int(unit.cfg["device_instance"]), label=unit.name))
+            elif demo_cfg.get("logic") == "doas":
+                mock.logics.append(DoasDemoLogic(mock, int(unit.cfg["device_instance"]), label=unit.name))
             elif demo_cfg.get("logic") == "vav":
                 mock.logics.append(VavDemoLogic(mock, int(unit.cfg["device_instance"]),
                                                 float(unit.model.p["box_max_cfm"]), label=unit.name))

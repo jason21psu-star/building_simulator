@@ -27,8 +27,9 @@ from .. import psychro
 from .base import EquipmentModel, FaultDef, ParamInfo, SignalDef
 from .components.airside import SENSIBLE
 from .components.drives import param_items as drive_param_items
-from .components.sections import (SECTION_TYPES, AirState, Duct, Fan, FanArray, Filter, Meta, MixingBox, Return,
-                                   Space, Station, SteamHumidifierSection, WaterCoilSection)
+from .components.airside import damper_fraction, ssq
+from .components.sections import (SECTION_TYPES, AirState, Damper, Duct, EnergyWheel, ExhaustAir, Fan, FanArray, Filter,
+                                   Meta, MixingBox, Return, Space, Station, SteamHumidifierSection, WaterCoilSection)
 
 _A = "analog"
 
@@ -79,7 +80,64 @@ AHU_VAV_ECON: Dict[str, Any] = {
                    "filter_loading"],
 }
 
-PRESETS: Dict[str, Dict[str, Any]] = {"ahu_vav_econ": AHU_VAV_ECON}
+# ----------------------------------------------------------------------------- DOAS-1 (doas)
+# (A) throughout: no DOAS manual was provided (docs/AHU_SECTIONS_DESIGN.md, section 7)
+
+DOAS: Dict[str, Any] = {
+    "description": "DOAS: 100 % OA, energy wheel, CHW dehumidifying coil, HW reheat, supply and exhaust fans",
+    "design_cfm": 5000.0,
+    "casing_loss": 0.9,                   # coils and casing at design airflow, in. w.c.
+    "exhaust_casing_loss": 0.5,
+    "supply": [
+        {"type": "damper", "tag": "oa", "signal": "oa_dmpr", "end_switch": "oa_dmpr_es", "fail": "closed",
+         "c_open": 15800.0, "stroke_s": 60.0, "name": "OA damper", "short": "OA"},
+        {"type": "filter", "tag": "oaf", "dp": "oaf_dp", "clean_in": 0.35, "name": "OA filter",
+         "label": "OA filter differential pressure", "short": "OAF"},
+        {"type": "energy_wheel", "tag": "whl", "loss": 0.6, "loss_exhaust": 0.6, "eff_sensible": 0.75,
+         "eff_latent": 0.70, "rpm_max": 20.0, "rotation": "whl_rot", "exhaust_lat": "ex_lat", "dp": "whl_dp"},
+        {"type": "station", "label": "WHL LAT", "sensors": [
+            {"name": "whl_lat", "kind": "temp", "label": "Wheel leaving air temp (supply side)"},
+            {"name": "frz_stat", "kind": "freezestat", "setpoint": 38.0, "stratification": 0.0}]},
+        {"type": "water_coil", "tag": "clg", "valve": "clg_vlv", "fault_prefix": "clg", "medium": "chw", "fail": "closed",
+         "gpm": 55.0, "ewt": 44.0, "eat": 82.0, "lat": 52.0, "ew": 0.0125, "capacitance": 300.0,
+         "name": "Cooling coil", "label": "Cooling", "group": "Cooling coil", "short": "CHW"},
+        {"type": "station", "label": "CC LAT", "sensors": [
+            {"name": "cc_lat", "kind": "temp", "label": "Cooling coil leaving air temp",
+             "offset_fault": "cc_lat_offset", "offset": 3.0, "offset_text": "CC LAT sensor offset"}]},
+        {"type": "water_coil", "tag": "rhc", "valve": "rh_vlv", "fault_prefix": "rh", "medium": "hw", "fail": "closed",
+         "gpm": 10.0, "ewt": 140.0, "eat": 52.0, "lat": 70.0, "capacitance": 150.0,
+         "name": "Reheat coil", "label": "Reheat", "group": "Reheat coil", "short": "HW"},
+        {"type": "fan", "tag": "sf", "label": "SF", "cfm": 5000.0, "shutoff_in": 4.0, "k_load": 0.8,
+         "cfm_param": "sf_design_cfm",
+         "motor": {"motor_amps": 11.0, "motor_kw": 5.6, "max_amps": 15.4, "inertia_h": 3.0}},
+        {"type": "station", "label": "SAT / RH", "sensors": [
+            {"name": "sa_temp", "kind": "temp", "label": "Supply air temp", "offset_fault": "sat_offset",
+             "offset": 4.0, "offset_text": "SAT sensor offset"},
+            {"name": "sa_rh", "kind": "rh", "label": "Supply air humidity", "failed_fault": "sa_rh_failed",
+             "failed_text": "SA RH sensor failed"},
+            {"name": "sa_smoke", "kind": "smoke", "label": "SA smoke detector contact (closed = normal)",
+             "alarm_fault": "sa_smoke_alarm", "alarm_text": "Supply air smoke detector in alarm"}]},
+        {"type": "duct", "tag": "sa", "loss_to_sensor": 0.5, "terminals": "space", "outlet_in": 0.5,
+         "flow_sensor": "oa_flow", "static_sensor": {"name": "sa_static"}},
+    ],
+    "return": [
+        {"type": "exhaust_air", "temp": "ea_temp", "rh": "ea_rh"},
+        {"type": "filter", "tag": "eaf", "dp": "eaf_dp", "clean_in": 0.3, "name": "EA filter",
+         "label": "EA filter differential pressure", "short": "EAF"},
+        {"type": "fan", "tag": "ef", "label": "EF", "cfm": 4500.0, "shutoff_in": 2.4, "k_load": 0.7,
+         "cfm_param": "ef_design_cfm",
+         "motor": {"motor_amps": 7.6, "motor_kw": 3.7, "max_amps": 10.6, "inertia_h": 2.5}},
+        {"type": "damper", "tag": "ea", "signal": "ea_dmpr", "end_switch": "ea_dmpr_es", "fail": "closed",
+         "c_open": 14200.0, "stroke_s": 60.0, "name": "EA damper", "short": "EA"},
+    ],
+    "space": {"people": 30.0, "load_occ_btuh": 85000.0, "load_unocc_btuh": 17000.0, "env_ua": 625.0,
+              "c_zone": 6250.0, "m_zone": 3750.0, "volume": 125000.0, "leak_cfm": 62.0, "leak_c": 8000.0},
+    "safety_chain": ["frz_stat", "sa_smoke"],
+    "conditions": ["oat", "chw_supply_temp", "hw_supply_temp", "loop_dp_pct", "load_scale", "oaf_loading",
+                   "eaf_loading"],
+}
+
+PRESETS: Dict[str, Dict[str, Any]] = {"ahu_vav_econ": AHU_VAV_ECON, "doas": DOAS}
 
 
 def resolve_spec(base: Optional[Dict[str, Any]], override: Optional[Dict[str, Any]]) -> Dict[str, Any]:
@@ -192,6 +250,15 @@ class AirUnit(EquipmentModel):
         self.duct = next(iter(kinds(self.supply, Duct)), None)
         self.ret = next(iter(kinds(self.ret_path, Return)), None)
         self.stations = kinds(self.supply, Station)
+        self.wheels = kinds(self.supply, EnergyWheel)
+        self.k_secs = [s for s in self.supply if isinstance(s, (Filter, Damper))]
+        self.intake = next((s for s in self.supply if isinstance(s, Damper)), None)   # 100 % OA units
+        self.ex_k_secs = [s for s in self.ret_path if isinstance(s, (Filter, Damper))]
+        for f in self.ret_path:
+            if isinstance(f, Filter):
+                f.path = "exhaust"
+        self.drive_secs = self.supply_fans + self.return_fans + self.wheels
+        self.exhaust_casing = float(self.spec.get("exhaust_casing_loss", 0.0))
         # sections are re-declared on this instance (they keep their point names)
         meta = Meta()
         for sec in self.supply + self.ret_path + [self.space]:
@@ -221,6 +288,8 @@ class AirUnit(EquipmentModel):
             sec.reset()
         t0 = self.p.get("initial_zone_temp", 72.0)
         self.q_s = 0.0
+        self.q_e = 0.0                                # exhaust airflow (100 % OA units)
+        self.p_b_own = 0.0                            # this unit's space pressure (100 % OA units)
         self.p_fan = 0.0
         self.t_mix = self.t_fan = self.t_sa = t0
         self.w_sa = self.space.wz
@@ -310,6 +379,24 @@ class AirUnit(EquipmentModel):
         return [c.conn for c in self.coils]
 
     # connection hooks (docs/AHU_SECTIONS_DESIGN.md section 6; nothing connected by default)
+    def exhaust_air_in(self) -> AirState:
+        """Air entering the exhaust path: the space's air."""
+        t, w, c = self.space.return_air(self.duct.q_vav if self.duct else 0.0, self._occ)
+        return AirState(t, w, c)
+
+    def exhaust_design_cfm(self) -> float:
+        return self.return_fan.design_cfm if self.return_fan is not None else self.p["design_cfm"]
+
+    def space_pressure(self) -> float:
+        """The pressure of the space this unit supplies (in. w.c.)."""
+        if self.mix is not None:
+            return self.mix.p_b
+        return self.p_b_own
+
+    def duct_target(self):
+        """(conductance, back pressure) of the ducted inlet this unit's duct feeds, or None (the space)."""
+        return None
+
     def space_extra_outflow(self) -> float:
         return 0.0
 
@@ -339,7 +426,7 @@ class AirUnit(EquipmentModel):
         D = p["design_cfm"]
         speeds = {d: self.drives[d].speed_pu for sec in self.supply_fans for d in sec.names}
         k_duct = self.duct.k(D)
-        k_int = sum(f.k(D) for f in self.filters) + (self.casing_loss + sum(s.loss_in for s in self.supply)) / D ** 2 \
+        k_int = sum(f.k(D) for f in self.k_secs) + (self.casing_loss + sum(s.loss_in for s in self.supply)) / D ** 2 \
             + k_duct
         suction = self.mix.suction() if self.mix is not None else 0.0
         flows, finish = self.duct.terminals(self.q_s, k_duct)
@@ -359,7 +446,9 @@ class AirUnit(EquipmentModel):
                 else:
                     top = mid
             psp = (lo + top) / 2.0
-        Q = flows(psp)
+            Q = flows(psp)
+        else:
+            Q = 0.0                                   # no supply fan pressure: backdraft dampers shut
         P = suction + k_int * Q * Q + psp if Q > 0 else 0.0
         self.p_fan = P
         for sec in self.supply_fans:
@@ -383,16 +472,16 @@ class AirUnit(EquipmentModel):
         chain = all(c[n] for n in self.safety_chain)
 
         # ---------------- drives ----------------
-        for sec in self.supply_fans + self.return_fans:
+        for sec in self.drive_secs:
             for d in sec.names:
                 v = self.drives[d]
                 v.powered = self.power_ok                     # ATS power (generator plant)
-                v.wire(start=bool(self.inputs[f"{d}_ss"]), safeties=chain,
+                v.wire(start=bool(self.inputs[f"{d}_ss"]), safeties=chain if getattr(sec, "in_chain", True) else True,
                        speed_ref=float(self.inputs[f"{d}_vfd_spd"]))
                 v.step(h, sec.load_fn(d))
 
         # ---------------- actuators ----------------
-        for sec in self.supply:
+        for sec in self.supply + self.ret_path:
             sec.actuate(h)
 
         # ---------------- terminals, airflow ----------------
@@ -402,18 +491,23 @@ class AirUnit(EquipmentModel):
             self.mix.solve()
             if self.return_fan is not None:
                 self.return_fan.q = self.mix.q_r
+        elif self.return_fan is not None:
+            self._solve_exhaust()
         Qs = self.q_s
 
         # ---------------- air conditions through the unit ----------------
         t_oa, w_oa = p["oat"], p["oa_w"]
         t_ra, w_ra, co2_ra = self.return_air()            # zones + plenum gain from lights
-        a, q_coil, oa_frac = self.mix.mix(h, t_oa, w_oa, AirState(t_ra, w_ra), self.space.tz, self.space.wz,
-                                          self.t_mix)
+        if self.mix is not None:
+            a, q_coil, oa_frac = self.mix.mix(h, t_oa, w_oa, AirState(t_ra, w_ra), self.space.tz, self.space.wz,
+                                              self.t_mix)
+        else:
+            a, q_coil, oa_frac = self._intake(h, t_oa, w_oa)
         self.t_mix = a.t
         t_pre_hum = None
         last_body = max(i for i, s in enumerate(self.supply) if not isinstance(s, (Station, Duct)))
         for i, sec in enumerate(self.supply):
-            if sec is self.mix or isinstance(sec, Duct):
+            if sec is self.mix or isinstance(sec, (Duct, Damper)):
                 continue
             if isinstance(sec, (FanArray, Fan)):
                 fan_kw = sec.heat_kw()
@@ -445,10 +539,63 @@ class AirUnit(EquipmentModel):
             hum.detect(rh_sa)
 
         # ---------------- the space (aggregate zones) ----------------
-        co2_sa = self.mix.co2_mixed(co2_ra)
-        self.space.step(h, self._occ, self.duct.q_vav, AirState(t5, w5), co2_sa, t_oa, w_oa,
-                        max(0.0, -self.mix.q_ea), pa)
+        if self.mix is not None:
+            co2_sa = self.mix.co2_mixed(co2_ra)
+            infil = max(0.0, -self.mix.q_ea)
+        else:
+            co2_sa = a.co2 if Qs > 100 else co2_ra
+            infil = max(0.0, self.q_e - self.duct.q_vav)
+        self.space.step(h, self._occ, self.duct.q_vav, AirState(t5, w5), co2_sa, t_oa, w_oa, infil, pa)
         self.co2_sa = co2_sa                              # simulated VAV zones receive this
+
+    def _intake(self, h: float, t_oa: float, w_oa: float):
+        """100 % outdoor air: OA through the intake damper; with the fans off, draft through an open damper."""
+        Qs = self.q_s
+        if Qs > 100.0:
+            return AirState(t_oa, w_oa, 420.0), Qs, 1.0
+        pos = self.intake.pos if self.intake is not None else 0.0
+        share = min(1.0, damper_fraction(pos) * 1.2)
+        target = self.space.tz + (t_oa - self.space.tz) * share
+        t = self.t_mix + (target - self.t_mix) * min(1.0, h / 300.0)
+        w = self.space.wz + (w_oa - self.space.wz) * share
+        return AirState(t, w, 420.0), 2000.0 * damper_fraction(pos), 0.0
+
+    def _solve_exhaust(self) -> None:
+        """
+        Exhaust fan against the exhaust path (filter, wheel exhaust side, EA damper) with the
+        space pressure behind it: the space pressure falls as the exhaust rises above the supply.
+        """
+        ef = self.return_fan
+        De = ef.design_cfm
+        k = (sum(s.k(De) for s in self.ex_k_secs) + sum(w.k_exhaust(De) for w in self.wheels)
+             + self.exhaust_casing / De ** 2)
+        c_b = float(self.space.spec.get("leak_c", 4000.0))     # building leakage, cfm at 1 in. w.c.
+        Qs = self.duct.q_vav if self.duct else 0.0
+        shared = self.shared_space_pressure()
+
+        def p_b(Q: float) -> float:
+            return shared if shared is not None else ssq((Qs - Q) / c_b)
+
+        def resid(Q: float) -> float:
+            return ef.pressure(Q) + p_b(Q) - k * ssq(Q)
+
+        lo, hi = -0.5 * De, 2.5 * De
+        r_lo = resid(lo)
+        for _ in range(50):
+            mid = (lo + hi) / 2.0
+            r = resid(mid)
+            if (r > 0) == (r_lo > 0):
+                lo, r_lo = mid, r
+            else:
+                hi = mid
+        Q = (lo + hi) / 2.0
+        self.q_e = Q
+        ef.q = Q
+        self.p_b_own = 0.7 * self.p_b_own + 0.3 * p_b(Q)
+
+    def shared_space_pressure(self):
+        """The pressure of another unit's space this unit's exhaust draws from (space_of), or None."""
+        return None
 
     # ------------------------------------------------------------- publish
 
@@ -459,6 +606,8 @@ class AirUnit(EquipmentModel):
         return self._ra_cache
 
     def _filter_dp(self, f: Filter) -> float:
+        if f.path == "exhaust":
+            return f.k(self.exhaust_design_cfm()) * self.q_e * self.q_e
         return f.k(self.p["design_cfm"]) * self.q_s * self.q_s
 
     def _publish(self) -> None:
@@ -507,3 +656,10 @@ class AhuVavEcon(AirUnit):
         super().reset()
         by_tag = {c.tag: c.coil for c in self.coils}
         self.ph, self.cc, self.hc = by_tag["ph"], by_tag["cc"], by_tag["hc"]   # the plants' view (until step 3)
+
+
+class Doas(AirUnit):
+    """DOAS-1: 100 % outdoor air with an energy wheel (docs/AHU_SECTIONS_DESIGN.md, section 7)."""
+
+    TYPE = "doas"
+    SPEC = DOAS

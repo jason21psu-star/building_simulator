@@ -432,10 +432,11 @@ async def _host_links():
     try:
         p = host.unit("HWP-1").model
         kinds = sorted({x["kind"] for x in p.loads})
-        assert kinds == ["ahu", "uh", "vav"]
+        assert kinds == ["ahu", "doas", "uh", "vav"]
         assert all(x["branch"]["tag"] == "EAST" for x in p.loads)
         east = p.branches[0]
-        assert p.connected_mbh(east) == pytest.approx(10 * (52 + 6 * float(host.unit("VAV-1").model.p["reheat_gpm"]) + 3))
+        # AHU-1 preheat + heating 52 gpm, six VAV reheat coils, UH-1 3 gpm, DOAS-1 reheat 10 gpm
+        assert p.connected_mbh(east) == pytest.approx(10 * (52 + 6 * float(host.unit("VAV-1").model.p["reheat_gpm"]) + 3 + 10))
         host.step(10.0)
         t = p.signals["shws_actual"]
         assert host.unit("AHU-1").model.p["hw_supply_temp"] == pytest.approx(t, abs=0.05)

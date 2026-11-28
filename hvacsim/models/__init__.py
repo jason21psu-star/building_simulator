@@ -1,6 +1,6 @@
 """Equipment model registry.  Add new equipment types here."""
 
-from .ahu import Ahu, AirUnit
+from .ahu import Ahu, AirUnit, Doas
 from .chw_plant import ChwPlant
 from .gen_plant import GenPlant
 from .hw_plant import HwPlant
@@ -16,6 +16,7 @@ MODELS = {
     WeatherStation.TYPE: WeatherStation,
     Ahu.TYPE: Ahu,
     AirUnit.TYPE: AirUnit,
+    Doas.TYPE: Doas,
     VavReheat.TYPE: VavReheat,
     ChwPlant.TYPE: ChwPlant,
     HwPlant.TYPE: HwPlant,

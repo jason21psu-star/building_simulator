@@ -112,6 +112,70 @@ class AhuDemoLogic:
         self.status = f"static {v('sa_static'):.2f} -> fans {self.speed:.0f} %, SAT {sat:.1f} -> clg {self.clg:.0f} % htg {self.htg:.0f} %"
 
 
+class DoasDemoLogic(AhuDemoLogic):
+    """
+    A deliberately simple stand-in for a trainee's DOAS program (demo mode only), (A):
+    open both dampers, prove the end switches, start the wheel and the exhaust fan, the
+    supply fan 20 s later (real time); supply fan on OA airflow (4,500 cfm), exhaust fan at 90 % of its
+    speed; cooling coil to 52 °F leaving, reheat to 70 °F supply; wheel slowed when the
+    exhaust leaving it falls below 20 °F (frost control).
+    """
+
+    def __init__(self, mock: "MockController", device: int, label: str = "DOAS"):
+        super().__init__(mock, device, label)
+        self.speed, self.whl, self.proven_s = 60.0, 100.0, 0.0
+        self.t_prev: Optional[float] = None
+
+    async def tick(self) -> None:
+        m = self.mock
+        if self.address is None:
+            i_ams = await m.app.who_is(self.device, self.device, timeout=3)
+            if not i_ams:
+                self.status = f"DOAS device {self.device} not found"
+                return
+            self.address = str(i_ams[0].pduSource)
+        v = lambda n: m.value(n) or 0.0
+        loop = asyncio.get_running_loop()
+        now = loop.time()
+        dt = 1.0 if self.t_prev is None else max(0.0, min(10.0, now - self.t_prev))
+        self.t_prev = now
+        proven = m.value("oa_dmpr_es") is True and m.value("ea_dmpr_es") is True
+        self.proven_s = self.proven_s + dt if proven else 0.0
+        fans = proven
+        sf = self.proven_s >= 20.0
+        if sf:
+            self.speed = max(30.0, min(100.0, self.speed + 0.002 * (4500.0 - v("oa_flow"))))
+        if v("ex_lat") < 20.0 and m.value("ex_lat") is not None:
+            self.whl = max(20.0, self.whl - 2.0)
+        else:
+            self.whl = min(100.0, self.whl + 1.0)
+        self.clg = max(0.0, min(100.0, self.clg + 0.6 * (v("cc_lat") - 52.0))) if sf else 0.0
+        self.htg = max(0.0, min(100.0, self.htg + 0.6 * (70.0 - v("sa_temp")))) if sf else 0.0
+        two_ten = lambda pct: 20.0 + 0.8 * pct
+        outs = {
+            "binary-output,1": True, "binary-output,2": True,                        # OA / EA dampers open
+            "binary-output,3": sf, "binary-output,4": fans, "binary-output,5": fans,  # SF, EF, wheel
+            "analog-output,1": two_ten(self.clg), "analog-output,2": two_ten(self.htg),
+            "analog-output,3": self.speed, "analog-output,4": 0.9 * self.speed, "analog-output,5": self.whl,
+        }
+        for obj, val in outs.items():
+            prev = self.last.get(obj)
+            changed = prev is None or (abs(float(val) - float(prev)) > 0.5 if not isinstance(val, bool) else val != prev)
+            if not changed and now - self.last_t.get(obj, 0.0) < 20.0:
+                continue
+            pv = (BinaryPV.active if val else BinaryPV.inactive) if isinstance(val, bool) else Real(float(val))
+            try:
+                await m.app.write_property(Address(self.address), obj, "present-value", pv, priority=10)
+                self.last[obj], self.last_t[obj] = val, now
+            except (Exception, ErrorRejectAbortNack) as err:
+                self.status = f"write {obj} failed: {describe_error(err)}"
+                self.address = None
+                return
+        self.status = (f"dampers {'proven' if proven else 'opening'}, OA {v('oa_flow'):.0f} cfm -> SF {self.speed:.0f} %, "
+                       f"wheel {self.whl:.0f} %, CC LAT {v('cc_lat'):.1f} -> clg {self.clg:.0f} %, "
+                       f"SAT {v('sa_temp'):.1f} -> reheat {self.htg:.0f} %")
+
+
 class VavDemoLogic:
     """
     Demo-only stand-in for a trainee's VAV program: occupied 75/70 °F (+ setpoint adjust),

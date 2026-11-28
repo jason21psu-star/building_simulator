@@ -365,6 +365,8 @@ class Filter(Section):
     def dp(self, q: float, design_cfm: float) -> float:
         return self.k(design_cfm) * q * q
 
+    path = "supply"                                  # set by the unit: supply or exhaust (its airflow)
+
     def sensors(self) -> List[Sensor]:
         return [Sensor(self.dp_name, lambda: self.unit._filter_dp(self), noise=0.003, digits=3,
                        reversed_fault=self.reversed_fault)]
@@ -900,37 +902,57 @@ class Duct(Section):
     def declare(self, m: Meta) -> None:
         sp = self.spec
         self.static_name = (sp.get("static_sensor") or {}).get("name", "sa_static")
-        hs = sp.get("high_static") or {}
-        self.hs_name = hs.get("name", "hi_static")
+        self.terminal = str(sp.get("terminals", "vav"))
+        self.flow_sensor = sp.get("flow_sensor")
         self.duct_loss_in = float(sp.get("loss_to_sensor", 1.0))
         m.sig(self.static_name, "inchesOfWater", "Supply duct static pressure")
-        m.sig(self.hs_name, "", "High static switch contact (closed = normal)", "binary", True)
         m.sig("fan_dp", "inchesOfWater", "Supply fan total pressure")
-        m.sig("discharge_static", "inchesOfWater", "Fan discharge static (high-static switch)")
         m.sig(f"{self.static_name}_actual", "inchesOfWater", "True duct static at sensor")
+        m.fault("static_tube_off", "Static pressure tube disconnected (reads 0)", "Sensors")
+        m.fault("duct_leak", "Duct leak upstream of the static sensor", "Duct")
+        if self.flow_sensor:
+            m.sig(self.flow_sensor, "cubicFeetPerMinute", "Supply airflow station")
+            m.fault(f"{self.flow_sensor}_failed", "Airflow station failed (reads 0)", "Sensors")
+        hs = sp.get("high_static")
+        self.hs_name = (hs or {}).get("name") if hs else None
+        self.hs_action = None
+        if self.terminal != "vav":
+            # a fixed outlet: design airflow at outlet_in. w.c. (a DOAS into the space)
+            m.param(f"{self.tag}_outlet_in", float(sp.get("outlet_in", 0.5)))
+            if hs:
+                self._declare_hs(m, hs)
+            return
+        self._declare_hs(m, hs or {})
+        self._declare_vav(m, sp)
+
+    def _declare_hs(self, m: Meta, hs: Dict[str, Any]) -> None:
+        self.hs_name = hs.get("name", "hi_static")
+        m.sig(self.hs_name, "", "High static switch contact (closed = normal)", "binary", True)
+        m.sig("hs_tripped", "", "High static tripped (latched)", "binary", False)
+        m.param("high_static_setpoint", float(hs.get("setpoint", 4.0)))
+        m.fault("hs_failed", "High static switch failed (never trips)", "Safeties")
+        self.hs_action = hs.get("reset_action", "hs_reset")
+        m.actions.append(self.hs_action)
+
+    def _declare_vav(self, m: Meta, sp: Dict[str, Any]) -> None:
+        m.sig("discharge_static", "inchesOfWater", "Fan discharge static (high-static switch)")
         m.sig("vav_demand_cfm", "cubicFeetPerMinute", "Aggregate VAV airflow demand (boxes not simulated)")
         m.sig("vav_open_pct", "percent", "Aggregate VAV damper opening")
         m.sig("boxes_cfm", "cubicFeetPerMinute", "Airflow through simulated VAV boxes")
         m.sig("boxes", "noUnits", "Simulated VAV boxes served")
         m.sig("starved", "", "VAV boxes starved (static too low)", "binary", False)
-        m.sig("hs_tripped", "", "High static tripped (latched)", "binary", False)
         m.param("vav_min_static", float(sp.get("vav_min_static", 0.75)))
-        m.param("high_static_setpoint", float(hs.get("setpoint", 4.0)))
         m.param("occ_demand", 70.0)
         m.param("occ_peak", 15.0)
         m.param("unocc_demand", 25.0)
         m.param("demand_override", -1.0, ParamInfo("", "VAV demand (-1 = schedule)", "Conditions", "%", minimum=-1,
                                                    maximum=110), condition=True)
-        m.fault("hs_failed", "High static switch failed (never trips)", "Safeties")
         m.fault("fire_damper_closed", "Fire damper closed in the duct", "Duct")
-        m.fault("duct_leak", "Duct leak upstream of the static sensor", "Duct")
-        m.fault("static_tube_off", "Static pressure tube disconnected (reads 0)", "Sensors")
-        m.actions.append(hs.get("reset_action", "hs_reset"))
-        self.hs_action = hs.get("reset_action", "hs_reset")
 
     def reset(self) -> None:
         D = self.p["design_cfm"]
-        self.c_open = D / math.sqrt(self.p["vav_min_static"])
+        vav_static = self.p["vav_min_static"] if self.terminal == "vav" else self.p[f"{self.tag}_outlet_in"]
+        self.c_open = D / math.sqrt(vav_static)
         self.c_vav = self.c_open
         self.q_vav = 0.0
         self.q_boxes = 0.0
@@ -944,6 +966,8 @@ class Duct(Section):
 
     def update_demand(self, h: float, now, occ: bool) -> None:
         """Aggregate VAV boxes: demand by schedule; pressure-independent conductance over ~15 s."""
+        if self.terminal != "vav":
+            return
         p = self.p
         if p["demand_override"] >= 0:
             demand_pct = p["demand_override"]
@@ -962,6 +986,8 @@ class Duct(Section):
     def terminals(self, q_prev: float, k_duct: float):
         """flows(psp) for the duct's terminals, and a finisher that records their flows."""
         u = self.unit
+        if self.terminal != "vav":
+            return self._outlet_terminals()
         fire = 0.05 if self.fault("fire_damper_closed") else 1.0
         c_agg = self.c_vav * fire
         c_leak = 4000.0 if self.fault("duct_leak") else 0.0
@@ -993,15 +1019,33 @@ class Duct(Section):
 
         return flows, finish
 
+    def _outlet_terminals(self):
+        """A fixed outlet into a space (at its pressure), or another unit's ducted inlet (oa_from)."""
+        u = self.unit
+        c_leak = 0.2 * self.c_open if self.fault("duct_leak") else 0.0
+        target = u.duct_target()                     # (conductance, back pressure) of a ducted inlet, or None
+        if target is not None:
+            c_out, p_back = target
+        else:
+            c_out, p_back = self.c_open, u.space_pressure()
+
+        def flows(psp: float) -> float:
+            q = c_out * math.sqrt(max(0.0, psp - p_back)) + c_leak * math.sqrt(max(0.0, psp))
+            return q
+
+        def finish(psp: float, Q: float) -> None:
+            self.q_vav = c_out * math.sqrt(max(0.0, psp - p_back)) if Q > 0 else 0.0
+        return flows, finish
+
     def detect(self) -> None:
-        if not self.fault("hs_failed") and self.p_dis > self.p["high_static_setpoint"]:
+        if self.hs_name and not self.fault("hs_failed") and self.p_dis > self.p["high_static_setpoint"]:
             self.hs_latched = True
 
     def contacts(self) -> Dict[str, bool]:
-        return {self.hs_name: not self.hs_latched}
+        return {self.hs_name: not self.hs_latched} if self.hs_name else {}
 
     def action(self, name: str, value: Any = None) -> bool:
-        if name != self.hs_action:
+        if not self.hs_action or name != self.hs_action:
             return False
         if self.p_dis < self.p["high_static_setpoint"] - 0.2:
             self.hs_latched = False
@@ -1009,8 +1053,12 @@ class Duct(Section):
         raise ValueError("duct pressure is still above the high static setting")
 
     def sensors(self) -> List[Sensor]:
-        return [Sensor(self.static_name, lambda: self.p_sp, noise=0.005, digits=3, zero_fault="static_tube_off",
-                       lo=-0.05)]
+        out = [Sensor(self.static_name, lambda: self.p_sp, noise=0.005, digits=3, zero_fault="static_tube_off",
+                      lo=-0.05)]
+        if self.flow_sensor:
+            out.append(Sensor(self.flow_sensor, lambda: self.unit.q_s, noise=15.0, digits=0,
+                              zero_fault=f"{self.flow_sensor}_failed", lo=0.0))
+        return out
 
     def page(self) -> Dict[str, Any]:
         return {"type": self.KIND, "tag": self.tag, "static": self.static_name, "hs": self.hs_name,
@@ -1018,16 +1066,19 @@ class Duct(Section):
 
     def publish(self, s: Dict[str, Any]) -> None:
         u = self.unit
-        s[self.hs_name] = not self.hs_latched
         s["fan_dp"] = round(u.p_fan, 2)
-        s["discharge_static"] = round(self.p_dis, 2)
         s[f"{self.static_name}_actual"] = round(self.p_sp, 3)
+        if self.hs_name:
+            s[self.hs_name] = not self.hs_latched
+            s["hs_tripped"] = self.hs_latched
+        if self.terminal != "vav":
+            return
+        s["discharge_static"] = round(self.p_dis, 2)
         s["vav_demand_cfm"] = round(self.demand, 0)
         s["vav_open_pct"] = round(100.0 * self.c_vav / max(self.c_open * u.aggregate_share(), 1.0), 1)
         s["boxes_cfm"] = round(self.q_boxes, 0)
         s["boxes"] = len(u.boxes)
         s["starved"] = bool(u.q_s > 100 and self.q_vav < 0.95 * self.demand)
-        s["hs_tripped"] = self.hs_latched
 
 
 # ----------------------------------------------------------------------------- return air
@@ -1150,26 +1201,28 @@ class Space(Section):
         share = self.unit.aggregate_share()
         scale = p["load_scale"] / 100.0 * share
         people = p["people"] * share if occ else 0.0
-        internal = scale * ((410000.0 if occ else 80000.0) + 250.0 * people)      # Btu/h lights/equip + people
-        env = 3000.0 * share * (t_oa - self.tz)
+        sp = self.spec
+        internal = scale * ((sp.get("load_occ_btuh", 410000.0) if occ else sp.get("load_unocc_btuh", 80000.0))
+                            + 250.0 * people)                                      # Btu/h lights/equip + people
+        env = sp.get("env_ua", 3000.0) * share * (t_oa - self.tz)
         supply = SENSIBLE * q_vav * (sa.t - self.tz)
         heat_sp = p["zone_heat_sp"] if occ else p["zone_heat_sp_unocc"]
         net = internal + env + supply
-        C_z = 30000.0 * max(share, 0.05)
+        C_z = sp.get("c_zone", 30000.0) * max(share, 0.05)
         tz_new = self.tz + net / C_z * h / 3600.0
         if tz_new < heat_sp:
             tz_new = max(tz_new, min(heat_sp, self.tz + 0.02 * h))   # VAV reheat / perimeter heat holds heating setpoint
         self.tz = tz_new
-        m_zone = 18000.0 * max(share, 0.05)               # lb dry air in the aggregate zones
+        m_zone = sp.get("m_zone", 18000.0) * max(share, 0.05)   # lb dry air in the aggregate zones
         latent_lb_h = scale * people * 0.2
         dw = (AIR_LB_PER_CFM_H * q_vav * (sa.w - self.wz) + latent_lb_h
               + AIR_LB_PER_CFM_H * q_infil * (w_oa - self.wz)) / m_zone
         self.wz = max(0.0005, self.wz + dw * h / 3600.0)
         w_satz = psychro.w_sat(self.tz, pa)
         self.wz = min(self.wz, w_satz)
-        vol = 600000.0 * max(share, 0.05)                 # ft3
+        vol = sp.get("volume", 600000.0) * max(share, 0.05)     # ft3
         gen = people * 0.0105                             # cfm CO2
-        dco2 = (q_vav * (co2_sa - self.co2) + gen * 1e6 + 300.0 * share * (420.0 - self.co2)) / vol
+        dco2 = (q_vav * (co2_sa - self.co2) + gen * 1e6 + sp.get("leak_cfm", 300.0) * share * (420.0 - self.co2)) / vol
         self.co2 += dco2 * h / 60.0
 
     def publish(self, s: Dict[str, Any]) -> None:
@@ -1177,3 +1230,233 @@ class Space(Section):
         s["zone_temp"] = round(self.tz, 2)
         s["zone_rh"] = round(psychro.rh_from_w(self.tz, self.wz, pa), 1)
         s["zone_co2"] = round(self.co2, 0)
+
+
+# ----------------------------------------------------------------------------- dampers (DOAS)
+
+@section_type
+class Damper(Section):
+    """
+    A damper on its own actuator: two-position (BO, spring return) or modulating (2-10 V),
+    with an optional end switch (BI, closed = proven open).  On the supply or the exhaust path.
+    """
+
+    KIND = "damper"
+
+    def declare(self, m: Meta) -> None:
+        sp, t = self.spec, self.tag
+        self.signal = sp.get("signal", f"{t}_dmpr")
+        self.two_position = str(sp.get("control", "two_position")) == "two_position"
+        self.fail_open = str(sp.get("fail", "closed")).lower() == "open"
+        self.es = sp.get("end_switch")
+        self.name = sp.get("name", f"{t.upper()} damper")
+        self.c_open = float(sp.get("c_open", 20000.0))     # cfm at 1 in. w.c. fully open
+        if self.two_position:
+            m.bo(self.signal, f"{self.name} open command")
+        else:
+            m.ao(self.signal, f"{self.signal} signal, % of 10 V")
+        m.sig(f"{t}_dmpr_pos", "percent", f"{self.name} position")
+        g = "Dampers"
+        m.fault(f"{t}_actuator_failed", f"{self.name} actuator failed (springs {'open' if self.fail_open else 'closed'})", g)
+        m.fault(f"{t}_damper_stuck", f"{self.name} stuck", g, "number", 0.0, "%", "Stuck position")
+        if self.es:
+            m.sig(self.es, "", f"{self.name} end switch (closed = proven open)", "binary", False)
+            m.fault(f"{self.es}_failed_open", f"{self.name} end switch failed open (never proves)", g)
+            m.fault(f"{self.es}_failed_closed", f"{self.name} end switch failed closed (always proven)", g)
+
+    def reset(self) -> None:
+        self.act = Actuator(float(self.spec.get("stroke_s", 60.0)), 1.0 if self.fail_open else 0.0)
+        self.pos = self.act.pos
+
+    def actuate(self, h: float) -> None:
+        u, t = self.unit, self.tag
+        cmd = (1.0 if u.inputs[self.signal] else 0.0) if self.two_position else signal_2_10(float(u.inputs[self.signal]))
+        stuck = u.fault_value(f"{t}_damper_stuck") / 100.0 if u.fault(f"{t}_damper_stuck") else None
+        self.pos = self.act.step(h, cmd, not u.fault(f"{t}_actuator_failed") and u.power_ok, stuck)
+
+    def conductance(self) -> float:
+        return self.c_open * damper_fraction(self.pos)
+
+    def k(self, design_cfm: float) -> float:
+        return 1.0 / self.conductance() ** 2
+
+    def proven(self) -> bool:
+        if self.es and self.fault(f"{self.es}_failed_open"):
+            return False
+        if self.es and self.fault(f"{self.es}_failed_closed"):
+            return True
+        return self.pos >= 0.95
+
+    def page(self) -> Dict[str, Any]:
+        return {"type": self.KIND, "tag": self.tag, "label": self.spec.get("short", self.tag.upper()),
+                "pos": f"{self.tag}_dmpr_pos", "es": self.es}
+
+    def publish(self, s: Dict[str, Any]) -> None:
+        s[f"{self.tag}_dmpr_pos"] = round(100.0 * self.pos, 1)
+        if self.es:
+            s[self.es] = self.proven()
+
+
+# ----------------------------------------------------------------------------- energy wheel (DOAS)
+
+@section_type
+class EnergyWheel(_FanBase):
+    """
+    Enthalpy wheel between the supply and exhaust streams, turned by a small drive.  (A: no
+    manufacturer's data)  Sensible / latent effectiveness at full speed and design airflow,
+    falling with speed (1 - e^-4N) and rising at lower face velocity.  Frost builds when the
+    exhaust leaves the wheel saturated below 20 °F: effectiveness drops and the exhaust-side
+    pressure drop rises; slowing or stopping the wheel defrosts it.
+    """
+
+    KIND = "energy_wheel"
+    FROST_F = 20.0
+
+    def declare(self, m: Meta) -> None:
+        sp, t = self.spec, self.tag
+        self.names = [t]
+        self.labels = {t: sp.get("label", "Wheel")}
+        self.model_param = sp.get("model_param", "fan_drive_model")
+        self.override_param = sp.get("override_param", f"{t}_drive")
+        self.rot = sp.get("rotation", f"{t}_rot")
+        self.ex_lat = sp.get("exhaust_lat", "ex_lat")
+        self.dp_name = sp.get("dp", f"{t}_dp")
+        self.loss_ex_in = float(sp.get("loss_exhaust", 0.6))
+        m.param(self.model_param, str(sp.get("drive_model", "ach580")))
+        m.param(self.override_param, {})
+        m.param(f"{t}_eff_sensible", float(sp.get("eff_sensible", 0.75)))
+        m.param(f"{t}_eff_latent", float(sp.get("eff_latent", 0.70)))
+        m.param(f"{t}_rpm_max", float(sp.get("rpm_max", 20.0)))
+        self._declare_drive(m, t, self.labels[t])
+        m.sig(self.rot, "", "Wheel rotation sensor (closed = turning)", "binary", False)
+        m.sig(self.ex_lat, "degreesFahrenheit", "Exhaust air leaving the wheel")
+        m.sig(self.dp_name, "inchesOfWater", "Wheel exhaust-side differential pressure")
+        for k, u, d in ((f"{t}_rpm", "revolutionsPerMinute", "Wheel speed"),
+                        (f"{t}_eff_s", "percent", "Wheel sensible effectiveness"),
+                        (f"{t}_eff_l", "percent", "Wheel latent effectiveness"),
+                        (f"{t}_frost", "percent", "Frost on the wheel"),
+                        (f"{self.ex_lat}_actual", "degreesFahrenheit", "True exhaust leaving the wheel")):
+            m.sig(k, u, d)
+        g = "Energy wheel"
+        m.fault(f"{t}_belt_broken", "Wheel drive belt broken (motor runs, wheel stops)", g)
+        m.fault(f"{t}_seized", "Wheel seized (motor stalls)", g)
+        m.fault(f"{t}_frosting", "Wheel frosting (forced)", g)
+        m.fault(f"{t}_cross_leak", "Exhaust carry-over into the supply (cross leakage, purge failed)", g)
+        m.fault(f"{self.rot}_failed", "Rotation sensor failed open", "Sensors")
+
+    def reset(self) -> None:
+        motor = dict(self.spec.get("motor") or {"motor_amps": 1.8, "motor_kw": 0.37, "max_amps": 2.6, "inertia_h": 1.0})
+        self.drive = self._build_drive(self.tag, motor)
+        self.drives = {self.tag: self.drive}
+        self.frost = 0.0
+        self.rpm = 0.0
+        self.eps_s = self.eps_l = 0.0
+        t0 = self.p.get("initial_zone_temp", 72.0)
+        self.t_ex, self.w_ex = t0, 0.008
+
+    in_chain = False                                  # the wheel drive is not in the fan safety chain
+
+    def load_fn(self, d: str):
+        u = self.unit
+        if u.fault(f"{self.tag}_seized"):
+            return lambda s: 1.8                      # locked wheel: the drive current-limits / trips
+        if u.fault(f"{self.tag}_belt_broken"):
+            return lambda s: 0.05 * s
+        return lambda s: 0.3 + 0.1 * s
+
+    def turning(self) -> bool:
+        u = self.unit
+        return not (u.fault(f"{self.tag}_belt_broken") or u.fault(f"{self.tag}_seized"))
+
+    def k_exhaust(self, design_cfm: float) -> float:
+        return self.loss_ex_in * (1.0 + 3.0 * self.frost) / design_cfm ** 2
+
+    def air(self, h: float, a: AirState, q: float, q_coil: float, pa: float) -> AirState:
+        u, p, t = self.unit, self.p, self.tag
+        self.rpm = self.drive.speed_pu * p[f"{t}_rpm_max"] if self.turning() else 0.0
+        N = self.rpm / p[f"{t}_rpm_max"]
+        e = u.exhaust_air_in()
+        q_e = max(0.0, u.q_e)
+        cs, ce = max(q, 0.0), q_e
+        D = p["design_cfm"]
+        speed_f = (1.0 - math.exp(-4.0 * N)) / (1.0 - math.exp(-4.0)) if N > 0 else 0.0
+        q_avg = max(0.1 * D, 0.5 * (cs + ce))
+        face = max(0.85, min(1.15, (D / q_avg) ** 0.2))
+        degrade = 1.0 - 0.6 * self.frost
+        self.eps_s = p[f"{t}_eff_sensible"] * speed_f * face * degrade
+        self.eps_l = p[f"{t}_eff_latent"] * speed_f * face * degrade
+        if cs < 50.0 or ce < 50.0:
+            self.t_ex += (e.t - self.t_ex) * min(1.0, h / 120.0)
+            self.w_ex = e.w
+            self.frost = max(0.0, self.frost - h / 600.0)
+            return a
+        cmin = min(cs, ce)
+        t_s = a.t + self.eps_s * cmin / cs * (e.t - a.t)
+        w_s = a.w + self.eps_l * cmin / cs * (e.w - a.w)
+        t_e = e.t - self.eps_s * cmin / ce * (e.t - a.t)
+        w_e = e.w - self.eps_l * cmin / ce * (e.w - a.w)
+        w_sat = psychro.w_sat(t_e, pa)
+        saturated = w_e >= 0.98 * w_sat
+        w_e = min(w_e, w_sat)
+        self.t_ex, self.w_ex = t_e, w_e
+        if u.fault(f"{t}_frosting") or (saturated and t_e < self.FROST_F and N > 0.05):
+            self.frost = min(1.0, self.frost + h / 1800.0)
+        else:
+            self.frost = max(0.0, self.frost - h / 600.0)
+        co2 = a.co2
+        if u.fault(f"{t}_cross_leak"):
+            t_s, w_s, co2 = 0.95 * t_s + 0.05 * e.t, 0.95 * w_s + 0.05 * e.w, 0.95 * co2 + 0.05 * e.co2
+        return AirState(t_s, w_s, co2)
+
+    def sensors(self) -> List[Sensor]:
+        u = self.unit
+        return [Sensor(self.ex_lat, lambda: self.t_ex, noise_param="sensor_noise", digits=2),
+                Sensor(self.dp_name, lambda: self.k_exhaust(u.exhaust_design_cfm()) * u.q_e * u.q_e, noise=0.003,
+                       digits=3)]
+
+    def page(self) -> Dict[str, Any]:
+        t = self.tag
+        return {"type": self.KIND, "tag": t, "label": self.spec.get("short", "WHEEL"), "rot": self.rot,
+                "ex_lat": self.ex_lat, "dp": self.dp_name, "rpm": f"{t}_rpm", "eff_s": f"{t}_eff_s",
+                "eff_l": f"{t}_eff_l", "frost": f"{t}_frost"}
+
+    def publish(self, s: Dict[str, Any]) -> None:
+        t = self.tag
+        s[self.rot] = bool(self.rpm > 1.0 and not self.unit.fault(f"{self.rot}_failed"))
+        s[f"{t}_rpm"] = round(self.rpm, 1)
+        s[f"{t}_eff_s"] = round(100.0 * self.eps_s, 1)
+        s[f"{t}_eff_l"] = round(100.0 * self.eps_l, 1)
+        s[f"{t}_frost"] = round(100.0 * self.frost, 0)
+        s[f"{self.ex_lat}_actual"] = round(self.t_ex, 2)
+
+
+@section_type
+class ExhaustAir(Section):
+    """The air entering the exhaust path (space air): its temperature and humidity sensors."""
+
+    KIND = "exhaust_air"
+
+    def declare(self, m: Meta) -> None:
+        sp = self.spec
+        self.temp = sp.get("temp", "ea_temp")
+        self.rh = sp.get("rh", "ea_rh")
+        m.sig(self.temp, "degreesFahrenheit", "Exhaust air temp (entering the wheel)")
+        m.sig(self.rh, "percentRelativeHumidity", "Exhaust air humidity")
+        m.sig("ea_cfm", "cubicFeetPerMinute", "Exhaust airflow")
+        m.sig("building_p", "inchesOfWater", "Building pressure")
+        m.fault(f"{self.temp}_offset", "EA temp sensor offset", "Sensors", "number", 3.0, "°F")
+
+    def sensors(self) -> List[Sensor]:
+        u = self.unit
+        pa = psychro.p_atm(0)
+        return [Sensor(self.temp, lambda: u.exhaust_air_in().t, noise_param="sensor_noise", digits=2,
+                       offset_fault=f"{self.temp}_offset"),
+                Sensor(self.rh, lambda: psychro.rh_from_w(u.exhaust_air_in().t, u.exhaust_air_in().w, pa), noise=0.3,
+                       digits=1, hi=100.0)]
+
+    def page(self) -> Dict[str, Any]:
+        return {"type": self.KIND, "temp": self.temp, "rh": self.rh}
+
+    def publish(self, s: Dict[str, Any]) -> None:
+        s["ea_cfm"] = round(self.unit.q_e, 0)
+        s["building_p"] = round(self.unit.space_pressure(), 3)

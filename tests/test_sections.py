@@ -43,6 +43,7 @@ def start_ahu1(m, speed=75.0):
 
 
 UNITS = {"ahu_vav_econ": lambda: MODELS["ahu_vav_econ"]({"clock_start": "2026-01-14 10:00"}, seed=1),
+         "doas": lambda: MODELS["doas"]({"clock_start": "2026-01-14 10:00"}, seed=1),
          "small": lambda: MODELS["ahu"]({"unit": SMALL, "clock_start": "2026-01-14 10:00"}, seed=1)}
 
 
@@ -61,10 +62,13 @@ def test_section_conformance(name):
         assert n in m.signals and m.signals[n] is True
     assert {"supply_cfm", "sa_temp_actual", "safety_chain_ok"} <= names
     # no power: no airflow, no amps, no heat from the fans
-    for sec in m.supply_fans + m.return_fans:
+    for sec in m.drive_secs:
         for d in sec.names:
             m.set_input(f"{d}_ss", True)
             m.set_input(f"{d}_vfd_spd", 80.0)
+    for sec in m.supply + m.ret_path:                    # two-position dampers commanded open
+        if sec.KIND == "damper":
+            m.set_input(sec.signal, True if sec.two_position else 100.0)
     m.set_power(False)
     run(m, 60)
     assert m.q_s == 0.0 and all(m.signals[f"{d}_amps"] == 0.0 for d in m.drives)

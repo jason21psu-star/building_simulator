@@ -1,0 +1,109 @@
+# ===========================================================================
+#  Template: DOAS, 100 % outdoor air with an energy wheel
+#  (docs/AHU_SECTIONS_DESIGN.md section 7; values (A): no DOAS manual)
+# ===========================================================================
+#  OA dmpr (2-pos, ES) - OA filter - WHEEL (supply side) - WHL LAT / freezestat
+#    - CHW coil (NC) - CC LAT - HW reheat (NC) - SF - SAT / RH / SA smoke - duct
+#  space - EA filter - WHEEL (exhaust side) - EF - EA dmpr (2-pos, ES) - outdoors
+#
+#  Simulator objects the ALC network outputs write (the "wires" to the unit):
+#    AO 1-5  2-10 V valves and 0-10 V drive speeds, as % of 10 V
+#    BO 1-5  damper open commands and start/stop relays
+#  Values the simulator writes into the ALC controller (by object name):
+#    17 AI and 8 BI.  Contacts: True = closed = NORMAL for safeties; end switches
+#    closed = proven open; rotation sensor closed = turning; RO3 closed = healthy.
+#  Safety chain (freezestat after the wheel, SA smoke) in series into the SF and
+#  EF drives' safeties input; the end switches are NOT in it (program the
+#  damper-proven interlock).  The wheel drive is not in the chain.
+#
+#  The supply goes to the space (direct mode), or with `oa_from: DOAS-1` on an
+#  air handler, into that unit's ducted inlet.  Override sections by tag:
+#    params: { unit: { sections: { whl: { eff_sensible: 0.8 } } } }
+# ===========================================================================
+
+model_name: DOAS (simulated)
+description: DOAS, 100 % OA, energy wheel
+
+equipment:
+  type: doas
+  params:
+    design_cfm: 5000.0
+    sf_drive: {}                      # drive parameter overrides (drive's own names)
+    ef_drive: {}
+    whl_drive: {}
+
+# --- Terminal objects the ALC controller writes (network outputs) -----------
+commands:
+  - { object: "analog-output,1", name: clg_vlv, input: clg_vlv, units: percent, description: "Cooling valve (2-10 V, NC), % of 10 V" }
+  - { object: "analog-output,2", name: rh_vlv, input: rh_vlv, units: percent, description: "Reheat valve (2-10 V, NC), % of 10 V" }
+  - { object: "analog-output,3", name: sf_vfd_spd, input: sf_vfd_spd, units: percent, description: "Supply fan VFD speed (0-10 V), % of 10 V" }
+  - { object: "analog-output,4", name: ef_vfd_spd, input: ef_vfd_spd, units: percent, description: "Exhaust fan VFD speed (0-10 V), % of 10 V" }
+  - { object: "analog-output,5", name: whl_vfd_spd, input: whl_vfd_spd, units: percent, description: "Energy wheel VFD speed (0-10 V), % of 10 V" }
+  - { object: "binary-output,1", name: oa_dmpr, input: oa_dmpr, description: "OA damper open (2-position, spring closed)", active_text: ON, inactive_text: "OFF" }
+  - { object: "binary-output,2", name: ea_dmpr, input: ea_dmpr, description: "EA damper open (2-position, spring closed)", active_text: ON, inactive_text: "OFF" }
+  - { object: "binary-output,3", name: sf_ss, input: sf_ss, description: "Supply fan start/stop", active_text: ON, inactive_text: "OFF" }
+  - { object: "binary-output,4", name: ef_ss, input: ef_ss, description: "Exhaust fan start/stop", active_text: ON, inactive_text: "OFF" }
+  - { object: "binary-output,5", name: whl_ss, input: whl_ss, description: "Energy wheel start/stop", active_text: ON, inactive_text: "OFF" }
+
+# --- Values written into the ALC controller (found by object name) ----------
+controller:
+  min_interval: 1.0
+  writes:
+    - { signal: oa_flow, object_name: "oa_flow", demo_object: "analog-input,1", deadband: 10, heartbeat: 30 }
+    - { signal: whl_lat, object_name: "whl_lat", demo_object: "analog-input,2", deadband: 0.1, heartbeat: 30 }
+    - { signal: cc_lat, object_name: "cc_lat", demo_object: "analog-input,3", deadband: 0.1, heartbeat: 30 }
+    - { signal: sa_temp, object_name: "sa_temp", demo_object: "analog-input,4", deadband: 0.1, heartbeat: 30 }
+    - { signal: sa_rh, object_name: "sa_rh", demo_object: "analog-input,5", deadband: 0.5, heartbeat: 30 }
+    - { signal: sa_static, object_name: "sa_static", demo_object: "analog-input,6", deadband: 0.01, heartbeat: 30 }
+    - { signal: ea_temp, object_name: "ea_temp", demo_object: "analog-input,7", deadband: 0.1, heartbeat: 30 }
+    - { signal: ea_rh, object_name: "ea_rh", demo_object: "analog-input,8", deadband: 0.5, heartbeat: 30 }
+    - { signal: ex_lat, object_name: "ex_lat", demo_object: "analog-input,9", deadband: 0.1, heartbeat: 30 }
+    - { signal: oaf_dp, object_name: "oaf_dp", demo_object: "analog-input,10", deadband: 0.01, heartbeat: 30 }
+    - { signal: eaf_dp, object_name: "eaf_dp", demo_object: "analog-input,11", deadband: 0.01, heartbeat: 30 }
+    - { signal: whl_dp, object_name: "whl_dp", demo_object: "analog-input,12", deadband: 0.01, heartbeat: 30 }
+    - { signal: sf_amps, object_name: "sf_amps", demo_object: "analog-input,13", deadband: 0.1, heartbeat: 30 }
+    - { signal: sf_vfd_fb, object_name: "sf_vfd_fb", demo_object: "analog-input,14", deadband: 0.5, heartbeat: 30 }
+    - { signal: ef_amps, object_name: "ef_amps", demo_object: "analog-input,15", deadband: 0.1, heartbeat: 30 }
+    - { signal: ef_vfd_fb, object_name: "ef_vfd_fb", demo_object: "analog-input,16", deadband: 0.5, heartbeat: 30 }
+    - { signal: whl_amps, object_name: "whl_amps", demo_object: "analog-input,17", deadband: 0.05, heartbeat: 30 }
+    - { signal: oa_dmpr_es, object_name: "oa_dmpr_es", demo_object: "binary-input,1", heartbeat: 30 }
+    - { signal: ea_dmpr_es, object_name: "ea_dmpr_es", demo_object: "binary-input,2", heartbeat: 30 }
+    - { signal: whl_rot, object_name: "whl_rot", demo_object: "binary-input,3", heartbeat: 30 }
+    - { signal: frz_stat, object_name: "frz_stat", demo_object: "binary-input,4", heartbeat: 30 }
+    - { signal: sa_smoke, object_name: "sa_smoke", demo_object: "binary-input,5", heartbeat: 30 }
+    - { signal: sf_vfd_flt, object_name: "sf_vfd_flt", demo_object: "binary-input,6", heartbeat: 30 }
+    - { signal: ef_vfd_flt, object_name: "ef_vfd_flt", demo_object: "binary-input,7", heartbeat: 30 }
+    - { signal: whl_vfd_flt, object_name: "whl_vfd_flt", demo_object: "binary-input,8", heartbeat: 30 }
+
+# --- Read-only troubleshooting points on the simulator -----------------------
+monitor:
+  - { object: "analog-value,101", name: "SUPPLY CFM", signal: supply_cfm }
+  - { object: "analog-value,102", name: "EXHAUST CFM", signal: ea_cfm }
+  - { object: "analog-value,103", name: "BUILDING PRESSURE", signal: building_p }
+  - { object: "analog-value,104", name: "OA DAMPER POS", signal: oa_dmpr_pos }
+  - { object: "analog-value,105", name: "EA DAMPER POS", signal: ea_dmpr_pos }
+  - { object: "analog-value,106", name: "CLG VALVE POS", signal: clg_vlv_pos }
+  - { object: "analog-value,107", name: "RH VALVE POS", signal: rh_vlv_pos }
+  - { object: "analog-value,108", name: "WHEEL RPM", signal: whl_rpm }
+  - { object: "analog-value,109", name: "WHEEL SENSIBLE EFF", signal: whl_eff_s }
+  - { object: "analog-value,110", name: "WHEEL LATENT EFF", signal: whl_eff_l }
+  - { object: "analog-value,111", name: "WHEEL FROST", signal: whl_frost }
+  - { object: "analog-value,112", name: "TRUE EX LAT", signal: ex_lat_actual }
+  - { object: "analog-value,113", name: "FREEZESTAT COLDEST", signal: coldest_temp }
+  - { object: "analog-value,114", name: "TRUE SAT", signal: sa_temp_actual }
+  - { object: "analog-value,115", name: "SUPPLY DEW POINT", signal: sa_dewpoint }
+  - { object: "analog-value,116", name: "CHW TONS", signal: clg_tons }
+  - { object: "analog-value,117", name: "REHEAT MBH", signal: rhc_mbh }
+  - { object: "analog-value,118", name: "ZONE TEMP", signal: zone_temp }
+  - { object: "analog-value,119", name: "ZONE RH", signal: zone_rh }
+  - { object: "analog-value,120", name: "OA TEMP IN USE", signal: oat }
+  - { object: "binary-value,101", name: "SAFETY CHAIN OK", signal: safety_chain_ok }
+  - { object: "binary-value,102", name: "FREEZESTAT TRIPPED", signal: frz_tripped }
+  - { object: "binary-value,103", name: "WHEEL TURNING", signal: whl_rot }
+  - { object: "binary-value,104", name: "SCHEDULE OCCUPIED", signal: occupied }
+  - { object: "binary-value,105", name: "CC COIL FROZEN", signal: clg_frozen }
+  - { object: "binary-value,106", name: "RH COIL FROZEN", signal: rhc_frozen }
+
+# --- Demo mode only: a simple stand-in for the trainee's DOAS program --------
+demo:
+  logic: doas

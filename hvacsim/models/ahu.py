@@ -4,4 +4,4 @@ return fan, now built from sections (models/air_unit.py, docs/AHU_SECTIONS_DESIG
 Its physical design is docs/AHU_DESIGN.md.
 """
 
-from .air_unit import AhuVavEcon as Ahu, AirUnit  # noqa: F401
+from .air_unit import AhuVavEcon as Ahu, AirUnit, Doas  # noqa: F401

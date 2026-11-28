@@ -10,7 +10,7 @@
   const CONTACT = {frz_stat: 'Freezestat', hi_static: 'High static', ra_smoke: 'RA smoke', sa_smoke: 'SA smoke'};
   const RESET = {frz_reset: 'Reset freezestat', hs_reset: 'Reset high static'};
   const RESET_OF = {frz_stat: 'frz_reset', hi_static: 'hs_reset'};
-  const WIDTH = {mixing_box: 185, oa_intake: 90, ducted_inlet: 90, filter: 35, water_coil: 40, station: 65,
+  const WIDTH = {mixing_box: 185, damper: 100, ducted_inlet: 90, filter: 35, water_coil: 40, station: 65,
                  steam_humidifier: 50, fan: 55, duct: 75, energy_wheel: 70};
 
   function damper(x, y, vertical, id) {
@@ -47,6 +47,19 @@
          <g id="fan_${rf.tag}" class="ahufan"><path d="M300,65 l-4,-13 l8,0 z M300,65 l13,-4 l0,8 z M300,65 l4,13 l-8,0 z M300,65 l-13,4 l0,-8 z" fill="var(--muted)"/></g></g>
         <text x="300" y="34" text-anchor="middle" class="al">${rf.label}</text><text x="325" y="62" class="av" id="t_rf"></text>`);
       if (rr) parts.push(`<text x="${W - 240}" y="58" class="al">RAT / RH / CO2</text><text x="${W - 240}" y="74" class="av" id="t_ra"></text>`);
+    } else if (ret.length) {
+      // exhaust path (100 % OA units): from the space on the right, out through the EA damper on the left
+      const wi = L.supply.findIndex(s => s.type === 'energy_wheel'), wx = wi >= 0 ? pos[wi] : 300;
+      parts.push(`<rect x="20" y="40" width="${end - 20}" height="50" fill="none" stroke="var(--ink)" stroke-width="1.5"/>
+        <text x="0" y="70" class="al">EA</text><text x="${end + 5}" y="70" class="al">from space</text>`);
+      ret.forEach(r => {
+        if (r.type === 'damper') parts.push(`${damper(45, 65, false, 'd_' + r.tag)}<text x="45" y="34" text-anchor="middle" class="al">${r.label}</text>
+          <text x="45" y="108" text-anchor="middle" class="av" id="t_${r.tag}"></text>`);
+        if (r.type === 'fan') parts.push(`${fan(wx - 50, 65, r.tag, 17)}<text x="${wx - 50}" y="34" text-anchor="middle" class="al">${r.label}</text>`);
+        if (r.type === 'filter') parts.push(`<rect x="${wx + 60}" y="40" width="10" height="50" fill="url(#pf)" stroke="var(--ink)"/>
+          <text x="${wx + 65}" y="34" text-anchor="middle" class="al">${r.label}</text><text x="${wx + 65}" y="108" text-anchor="middle" class="av" id="t_x${r.tag}"></text>`);
+        if (r.type === 'exhaust_air') parts.push(`<text x="${end - 190}" y="58" class="al">EAT / RH</text><text x="${end - 190}" y="74" class="av" id="t_eair"></text>`);
+      });
     }
     parts.push(`<rect x="20" y="182" width="${end - 20}" height="66" fill="none" stroke="var(--ink)" stroke-width="1.5"/>
       <text x="0" y="220" class="al">OA</text><text x="${end + 5}" y="220" class="al">SA</text>`);
@@ -60,6 +73,15 @@
           <text x="${p + 168}" y="140" class="al">RA</text><text x="${p + 168}" y="154" class="av" id="t_radmpr"></text>
           ${damper(p + 40, 215, false, 'd_oa')}
           <text x="${p + 40}" y="270" text-anchor="middle" class="av" id="t_oa"></text>`);
+      } else if (s.type === 'damper') {
+        parts.push(`${damper(p + 30, 215, false, 'd_' + s.tag)}<text x="${p + 30}" y="176" text-anchor="middle" class="al">${s.label}</text>
+          <text x="${p + 30}" y="270" text-anchor="middle" class="av" id="t_${s.tag}"></text>`);
+      } else if (s.type === 'energy_wheel') {
+        parts.push(`<rect x="${p + 5}" y="${L.mixing ? 182 : 40}" width="30" height="${L.mixing ? 66 : 208}" rx="10" fill="var(--chip)" stroke="var(--ink)" id="w_${id}"/>
+          <text x="${p + 42}" y="${L.mixing ? 176 : 128}" class="al">${s.label}</text>
+          <text x="${p + 42}" y="143" class="av" id="t_${id}_rpm"></text>
+          <text x="${p + 20}" y="270" text-anchor="middle" class="av" id="t_${id}"></text>
+          <text x="${p + 42}" y="158" class="al" id="t_${id}_ex"></text>`);
       } else if (s.type === 'filter') {
         parts.push(`<rect x="${p}" y="182" width="10" height="66" fill="url(#pf)" stroke="var(--ink)"/><text x="${p + 5}" y="176" text-anchor="middle" class="al">${s.label}</text>
           <text x="${p + 5}" y="270" text-anchor="middle" class="av" id="t_${id}"></text>`);
@@ -76,7 +98,9 @@
       } else if (s.type === 'fan_array') {
         s.fans.forEach((d, k) => parts.push(fan(p + 65 * Math.floor(k / 2), k % 2 ? 235 : 195, d)));
       } else if (s.type === 'fan') {
-        parts.push(`${fan(p + 20, 215, s.tag, 17)}<text x="${p + 20}" y="176" text-anchor="middle" class="al">${s.label}</text>`);
+        parts.push(`${fan(p + 20, 215, s.tag, 17)}<text x="${p + 20}" y="176" text-anchor="middle" class="al">${s.label}</text>
+          <text x="${p + 20}" y="270" text-anchor="middle" class="av" id="t_${id}_hz"></text>`);
+        s._hz = `t_${id}_hz`;
       } else if (s.type === 'steam_humidifier') {
         parts.push(`<line x1="${p + 5}" y1="186" x2="${p + 5}" y2="244" stroke="var(--accent)" stroke-width="2" stroke-dasharray="3 3" id="hum_${id}"/>
           <text x="${p + 5}" y="176" text-anchor="middle" class="al">${s.label}</text><text x="${p + 5}" y="270" text-anchor="middle" class="av" id="t_${id}"></text>`);
@@ -137,6 +161,17 @@
           set('t_ea', `${f0(g.ea_dmpr_pos)}%`);
           set('t_radmpr', `${f0(g.ra_dmpr_pos)}%`);
           vals.push(['True mixed air', f1(g.mixed_temp) + ' °F']);
+        } else if (sec.type === 'damper') {
+          turn('d_' + sec.tag, g[sec.pos]);
+          set('t_' + sec.tag, `${f0(g[sec.pos])}%` + (sec.es ? (g[sec.es] ? ' ✓' : ' ·') : ''));
+        } else if (sec.type === 'energy_wheel') {
+          set(`t_${id}_rpm`, `${f1(g[sec.rpm])} rpm`);
+          set('t_' + id, `${f0(g[sec.eff_s])}% eff`);
+          set(`t_${id}_ex`, `exhaust leaving ${f1(g[sec.ex_lat])}°F`);
+          const w = $('w_' + id); if (w) w.setAttribute('fill', g[sec.frost] > 20 ? '#cfe3f5' : 'var(--chip)');
+          vals.push(['Wheel effectiveness sensible / latent', `${f1(g[sec.eff_s])} / ${f1(g[sec.eff_l])} % · ${f1(g[sec.rpm])} rpm` + (g[sec.rot] ? '' : ' · NOT TURNING')]);
+          vals.push(['Wheel frost · exhaust-side dP', `${f0(g[sec.frost])} % · ${f2(g[sec.dp])}"`]);
+          vals.push(['Exhaust leaving wheel', f1(g[sec.ex_lat]) + ' °F']);
         } else if (sec.type === 'filter') {
           set('t_' + id, `${f2(g[sec.dp])}"`);
         } else if (sec.type === 'water_coil') {
@@ -152,7 +187,7 @@
           vals.push(['Fan leaving (fan heat)', f1(g.fan_lat) + ' °F']);
           vals.push([`Barometric dampers ${sec.fans.map(d => sec.labels[d]).join(', ')}`, sec.fans.map(d => f0(g[d + '_bd_pos']) + '%').join(' / ')]);
         } else if (sec.type === 'fan') {
-          spin(sec.tag, g[sec.tag + '_freq']); set('fanlbl_' + sec.tag, `${f1(g[sec.tag + '_freq'])} Hz`);
+          spin(sec.tag, g[sec.tag + '_freq']); set(sec._hz, `${f1(g[sec.tag + '_freq'])} Hz`);
           vals.push(['Fan leaving (fan heat)', f1(g.fan_lat) + ' °F']);
         } else if (sec.type === 'steam_humidifier') {
           set('t_' + id, g.hum_hl_tripped ? 'HL TRIP' : `${f0(g[sec.pos])}%`);
@@ -160,7 +195,7 @@
           vals.push(['Steam', f1(g.steam_lb_h) + ' lb/h']);
         } else if (sec.type === 'duct') {
           set(`t_${id}_sp`, `${f2(g[sec.static])}" w.c.`);
-          set(`t_${id}_dis`, `discharge ${f2(g.discharge_static)}"`);
+          set(`t_${id}_dis`, g.discharge_static != null ? `discharge ${f2(g.discharge_static)}"` : (g.oa_flow != null ? `${f0(g.oa_flow)} cfm` : ''));
           vals.push(['Fan total pressure', f2(g.fan_dp) + '" w.c.']);
           if (g.vav_open_pct != null) vals.push(['VAV boxes open (aggregate)', f0(g.vav_open_pct) + ' %']);
         } else if (VIEWS._airSection && VIEWS._airSection[sec.type]) {
@@ -168,8 +203,12 @@
         }
       });
       (L.return || []).forEach(r => {
-        if (r.type === 'fan') { spin(r.tag, g[r.tag + '_freq']); set('t_rf', `${f1(g[r.tag + '_freq'])} Hz · ${f0(g.return_cfm)} cfm`); }
+        if (r.type === 'fan') { spin(r.tag, g[r.tag + '_freq']); if (L.mixing) set('t_rf', `${f1(g[r.tag + '_freq'])} Hz · ${f0(g.return_cfm)} cfm`); }
         if (r.type === 'return') set('t_ra', `${f1(g[r.temp])}°F ${f0(g[r.rh])}% ${f0(g[r.co2])} ppm`);
+        if (r.type === 'damper') { turn('d_' + r.tag, g[r.pos]); set('t_' + r.tag, `${f0(g[r.pos])}%` + (r.es ? (g[r.es] ? ' ✓' : ' ·') : '')); }
+        if (r.type === 'filter') set('t_x' + r.tag, `${f2(g[r.dp])}"`);
+        if (r.type === 'exhaust_air') set('t_eair', `${f1(g[r.temp])}°F ${f0(g[r.rh])}% · ${f0(g.ea_cfm)} cfm`);
+
         if (VIEWS._airSection && VIEWS._airSection[r.type] && VIEWS._airSection[r.type].renderReturn)
           VIEWS._airSection[r.type].renderReturn(r, g, set, spin, vals);
       });

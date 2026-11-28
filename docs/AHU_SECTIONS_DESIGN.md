@@ -1,6 +1,6 @@
 # Air handlers built from sections, with outdoor air from a DOAS: design (for review)
 
-Status: **building** (steps 1-4 of section 10 built: golden traces, sections framework, connection system, page renderer). This is step 3 of the modularization
+Status: **building** (steps 1-5 of section 10 built: golden traces, sections framework, connection system, page renderer, DOAS-1). This is step 3 of the modularization
 plan:
 1. Drive interface: built ([DRIVE_INTERFACE_DESIGN.md](DRIVE_INTERFACE_DESIGN.md)).
 2. Vendor interfaces for chillers, boilers and generators: built
