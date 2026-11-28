@@ -21,7 +21,8 @@ that network, the same way MS/TP devices sit behind a router:
            ├── WX-1      device 4010090  address 5001:90  OA TEMP (AI-1), OA RH (AI-2), …
            ├── UH-1-SIM  device 4010001  address 5001:1   BO-1 HWV_CMD …
            ├── UH-2-SIM  device 4010002  address 5001:2   BO-1 HWV_CMD …
-           ├── AHU-1     device 4010020  address 5001:20  AO-1..10, BO-1..6 terminals; 27 values to ALC 240107
+           ├── AHU-1     device 4010020  address 5001:20  AO-1..10, BO-1..7 terminals; 29 values to ALC 240107
+           ├── DOAS-1    device 4010021  address 5001:21  AO-1..5, BO-1..5 terminals; 25 values to ALC 240108 (into AHU-1)
            ├── VAV-1…6   device 4010101-106  address 5001:101-106  AO-1 dmpr_1, AO-2 rh_vlv_1; to ALC 240901-240906
            ├── SF-1-VFD  device 4010011  address 5001:11  ACH580 object list (fieldbus)
            ├── SF-2-VFD  device 4010012  address 5001:12  DI1/AI1 terminals (hardwired)
@@ -53,7 +54,9 @@ that network, the same way MS/TP devices sit behind a router:
 |---|---|---|
 | `hw_unit_heater` | A (virtual I/O) | Hot water unit heater, 2-position valve, aquastat fan interlock (90 °F on / 80 °F off), 0-10 A CT on the fan motor |
 | `weather_station` | B (ALC reads it) | Shared outdoor air temp/RH for the ALC system and every simulator on the host. Derived dew point, enthalpy and wet bulb, sensor faults, "device offline" |
-| `ahu_vav_econ` | A (virtual I/O) | VAV AHU with economizer, 4-fan supply array with barometric dampers, return fan: 5 ACH580-style drives, preheat / CHW / HW coils with 2-way valves, steam humidifier with high limit, freezestat / high-static / smoke safety chain to drive DI4, aggregate VAV + building model. 43 hardware points. See [docs/AHU_DESIGN.md](docs/AHU_DESIGN.md) |
+| `ahu_vav_econ` | A (virtual I/O) | VAV AHU with economizer, 4-fan supply array with barometric dampers, return fan: 5 ACH580-style drives, preheat / CHW / HW coils with 2-way valves, steam humidifier with high limit, freezestat / high-static / smoke safety chain to drive DI4, aggregate VAV + building model. 43 hardware points (46 on station 1, with the DOAS-1 inlet). Built from sections. See [docs/AHU_DESIGN.md](docs/AHU_DESIGN.md) |
+| `doas` | A (virtual I/O) | Dedicated outdoor air unit: 2-position OA / EA dampers with end switches, enthalpy wheel on its own drive (frost, rotation sensor), CHW dehumidifying coil, HW reheat, supply and exhaust fans; feeds an AHU's mixing plenum (`oa_from`) or the space, exhausts from that AHU's building (`space_of`). 35 hardware points. See [docs/DOAS.md](docs/DOAS.md) |
+| `ahu` | A | Any air unit from a section list (`params: {unit: {supply: [...], ...}}` or a preset with overrides). See [docs/DOAS.md](docs/DOAS.md#air-units-built-from-sections) |
 | `vav_rh` | A (virtual I/O) | Single-duct VAV with HW reheat, no fan: integrated 154 s damper actuator, airflow in cfm, 2-10 V reheat valve, zone with loads / humidity / CO2, zone sensor setpoint adjust (±1-5 °F) and override button (+30 min, max 120). Sits in an AHU's duct (`served_by`). Boxes come from a CSV schedule. See [docs/VAV_DESIGN.md](docs/VAV_DESIGN.md) |
 | `chw_plant` | A + B | Chilled water plant: YORK YK VSD and Trane CenTraVac chillers (Mode B, their own BACnet object lists and codes), headered primary / condenser pumps and UPS-backed secondary pumps on ACH580 drives, motorized isolation valves with end switches, cooling tower cells with basins / bypass / equalizer, stratified thermal storage tanks as the decoupler, risers with remote DP, building load, utility power failure. Equipment from one CSV per type. See [docs/CHILLER_PLANT_DESIGN.md](docs/CHILLER_PLANT_DESIGN.md) |
 | `hw_plant` | A + B | Hot water plant: Lochinvar Crest and AERCO Benchmark condensing boilers (Mode B, BMS enable + firing rate, ignition sequence, blocking / lockout codes, efficiency by return temperature), dedicated primary pumps and headered secondary pumps on ACH580 drives, common-pipe decoupler with a bidirectional flow meter, branches with remote DP and end-of-branch 3-way valves, combustion air louver, gas pressure, emergency stop, expansion tank / loop pressure, OA-driven heating load with morning warm-up, utility power failure. Feeds AHU-1, the VAV reheat coils and UH-1. See [docs/HW_PLANT_DESIGN.md](docs/HW_PLANT_DESIGN.md) |
@@ -95,6 +98,7 @@ python -m hvacsim configs/station-1.yaml --address 192.168.1.51/24 --controller 
 configs/station-1.yaml                       the host: router, network numbers, instances
 configs/templates/weather_station.yaml       weather station objects
 configs/templates/ahu_vav_econ.yaml          AHU points list (43 hardware points)
+configs/templates/doas.yaml                  DOAS points list (35 hardware points)
 configs/templates/vav_rh.yaml                VAV box points list
 configs/vav_schedule.csv                     VAV schedule: one row per box (controller device, size, zone)
 configs/templates/chw_plant.yaml             chilled water plant (header sensor allocation, write settings)
@@ -521,6 +525,10 @@ hvacsim/
   modbus_tcp.py          Modbus TCP server (gateway with unit IDs) and client
   plant_runner.py        A plant = several BACnet devices (chillers / boilers + I/O devices) on one model
   models/components/airside.py  Actuators, valves, dampers, water coils, steam humidifier
+  models/air_unit.py     Air units built from sections: AHU-1 (ahu_vav_econ) and DOAS-1 (doas) presets
+  models/components/sections.py  Sections: mixing box, dampers, ducted inlet, filters, coils, humidifier, wheel, fans, duct
+  models/components/water.py     Water connections (a coil fed from a plant branch)
+  connections.py         Water, air (served_by, oa_from, space_of) and step-order links between units
   psychro.py             Moist-air psychrometrics (I-P)
   config.py              Host config, templates, {placeholders}, validation
   bacnet_io.py           Router, per-instance devices, name lookup, controller writes

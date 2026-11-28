@@ -9,7 +9,10 @@ units without BACnet (golden traces, tests).  A unit is anything with `.name`,
             from a plant branch: the coil's own `from` / `branch`, else the unit's
             `chw_from` / `chw_branch` or `hw_from` / `hw_branch`
     air     `served_by: <unit>`: VAV boxes in that unit's duct; their zones return to it
-            (DOAS links: section 6, step 6)
+            `oa_from: <unit>` on an air handler: that unit's supply duct (a DOAS) feeds this
+              unit's ducted inlet into its mixing plenum
+            `space_of: <unit>` on a DOAS: its exhaust draws from that unit's space (zone air,
+              building pressure)
 """
 
 from __future__ import annotations
@@ -27,6 +30,7 @@ RANK = {"weather_station": 0, "gen_plant": 0.5, "doas": 0.9, "ahu_vav_econ": 1, 
 
 
 def link_water(units: List[Any], lookup: Callable[[str], Any]) -> None:
+    warned = set()
     for u in units:
         m = u.model
         conns = m.water_connections() if hasattr(m, "water_connections") else []
@@ -45,8 +49,10 @@ def link_water(units: List[Any], lookup: Callable[[str], Any]) -> None:
                 try:
                     plant = lookup(name)
                 except KeyError:
-                    log.warning("%s: %s %r is not on this host - using its fixed %s supply parameters",
-                                u.name, key, name, medium.upper())
+                    if (u.name, name) not in warned:
+                        warned.add((u.name, name))
+                        log.warning("%s: %s %r is not on this host - using its fixed %s supply parameters",
+                                    u.name, key, name, medium.upper())
                     continue
                 if plant.model.TYPE != PLANT_TYPE[medium]:
                     raise SystemExit(f"{u.name}: {key} must name a {PLANT_TYPE[medium]} ({name!r} is a "
@@ -77,6 +83,44 @@ def link_air(units: List[Any], lookup: Callable[[str], Any]) -> None:
         u.model.supply = ahu.model
         ahu.model.boxes.append(u.model)
         u.served_by = ahu
+    for u in units:
+        name = u.cfg.get("oa_from")
+        if name:
+            _link_inlet(u, name, lookup)
+        name = u.cfg.get("space_of")
+        if name:
+            try:
+                owner = lookup(name)
+            except KeyError:
+                log.warning("%s: space_of %r is not on this host - exhausting from its own space", u.name, name)
+                continue
+            if not hasattr(owner.model, "exhausters") or not hasattr(u.model, "space_owner"):
+                raise SystemExit(f"{u.name}: space_of must name an air unit, and {u.name} must be one")
+            u.model.space_owner = owner.model
+            owner.model.exhausters.append(u.model)
+
+
+def _link_inlet(u: Any, name: str, lookup: Callable[[str], Any]) -> None:
+    """oa_from: another unit's supply duct into this unit's ducted inlet."""
+    inlets = getattr(u.model, "inlets", None)
+    if not inlets:
+        raise SystemExit(f"{u.name}: oa_from {name!r} needs a ducted_inlet section on {u.name} "
+                         f"(unit: {{add: [{{after: ma, type: ducted_inlet, tag: doas}}]}})")
+    try:
+        src = lookup(name)
+    except KeyError:
+        log.warning("%s: oa_from %r is not on this host - its ducted inlet gets no air", u.name, name)
+        return
+    duct = getattr(src.model, "duct", None)
+    if duct is None or getattr(duct, "terminal", "vav") == "vav":
+        raise SystemExit(f"{u.name}: oa_from {name!r} must name a unit whose duct has a fixed outlet (a DOAS)")
+    if getattr(src.model, "feeds", None) is not None:
+        raise SystemExit(f"{u.name}: {name} already feeds another unit's inlet")
+    inlet = next((i for i in inlets if i.source is None), None)
+    if inlet is None:
+        raise SystemExit(f"{u.name}: every ducted inlet is already fed")
+    inlet.source = src.model
+    src.model.feeds = inlet
 
 
 def order(units: List[Any]) -> None:

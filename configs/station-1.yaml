@@ -100,11 +100,24 @@ instances:
     mac: 20
     controller:
       device_instance: 240107         # <-- ALC AHU controller device ID (trainee design)
+      add_writes:
+        - { signal: doas_temp, object_name: "doas_temp", demo_object: "analog-input,19", deadband: 0.1, heartbeat: 30 }
+        - { signal: doas_dmpr_es, object_name: "doas_dmpr_es", demo_object: "binary-input,10", heartbeat: 30 }
     chw_from: CHP-1                   # cooling coil fed by the chilled water plant ...
     chw_branch: EAST                  # ... on the East riser (chw_branches.csv tag)
     hw_from: HWP-1                    # preheat + heating coils fed by the hot water plant ...
     hw_branch: EAST                   # ... on the East branch (hw_branches.csv tag)
     ats: ATS-4                        # power from the generator plant's building ATS
+    oa_from: DOAS-1                   # DOAS-1's supply duct into AHU-1's mixing plenum (the economizer stays)
+    equipment:
+      params:
+        unit:                         # add the ducted inlet section after the mixing box
+          add: [ { after: ma, type: ducted_inlet, tag: doas, signal: doas_dmpr, end_switch: doas_dmpr_es,
+                   temp: doas_temp, c_open: 11200 } ]
+    add_commands:
+      - { object: "binary-output,7", name: doas_dmpr, input: doas_dmpr, description: "DOAS air damper open (2-position, spring closed)", active_text: OPEN, inactive_text: CLOSED }
+    add_monitor:
+      - { object: "analog-value,125", name: "DOAS CFM", signal: doas_cfm }
 
   # --- Dedicated outdoor air unit ------------------------------------------------
   - name: DOAS-1
@@ -118,6 +131,7 @@ instances:
     hw_from: HWP-1                    # reheat coil on the hot water plant, East branch
     hw_branch: EAST
     ats: ATS-4
+    space_of: AHU-1                   # exhaust from AHU-1's building (supply goes to AHU-1 via oa_from)
 
   # --- VAV boxes on AHU-1 (one row per box in the CSV schedule) -----------------
   - schedule: vav_schedule.csv        # tag, sim_device, mac, controller_device, box size, zone ...

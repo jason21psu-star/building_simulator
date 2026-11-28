@@ -94,6 +94,9 @@ class AhuDemoLogic:
             "analog-output,6": max(20.0, 0.8 * self.speed),                                   # RF tracks 80 %
             **{f"analog-output,{i}": self.speed for i in range(7, 11)},                       # SF1-4 speed
         }
+        if m.value("doas_dmpr_es") is not None:                                              # fed by a DOAS:
+            outs["binary-output,7"] = bool(safeties)                                         # DOAS air damper open,
+            outs["analog-output,1"] = two_ten(0.0)                                           # minimum OA from the DOAS
         loop = asyncio.get_running_loop()
         now = loop.time()
         for obj, val in outs.items():

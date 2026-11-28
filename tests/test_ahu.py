@@ -257,7 +257,7 @@ async def _demo():
             if all(p.ok for p in pts) and abs(sim_sp - 1.5) < 0.3 and abs((mock.value("sa_static") or 0) - sim_sp) < 0.1:
                 break
         assert all(p.ok for p in ahu.link.points), [(p.object_name, p.last_error) for p in ahu.link.points if not p.ok]
-        assert len(ahu.link.points) == 27
+        assert len(ahu.link.points) == 27 + 2                  # + DOAS-1 air temp and damper end switch (station 1)
         assert abs(ahu.model.signals["sa_static"] - 1.5) < 0.3
         assert mock.value("sa_static") == pytest.approx(ahu.model.signals["sa_static"], abs=0.1)
     finally:

@@ -73,6 +73,10 @@
           <text x="${p + 168}" y="140" class="al">RA</text><text x="${p + 168}" y="154" class="av" id="t_radmpr"></text>
           ${damper(p + 40, 215, false, 'd_oa')}
           <text x="${p + 40}" y="270" text-anchor="middle" class="av" id="t_oa"></text>`);
+      } else if (s.type === 'ducted_inlet') {
+        parts.push(`${damper(p + 45, 215, true, 'd_' + s.tag)}<text x="${p + 45}" y="176" text-anchor="middle" class="al">${s.label} air</text>
+          <text x="${p + 45}" y="270" text-anchor="middle" class="av" id="t_${s.tag}"></text>
+          <text x="${p + 45}" y="284" text-anchor="middle" class="al" id="t_${s.tag}_t"></text>`);
       } else if (s.type === 'damper') {
         parts.push(`${damper(p + 30, 215, false, 'd_' + s.tag)}<text x="${p + 30}" y="176" text-anchor="middle" class="al">${s.label}</text>
           <text x="${p + 30}" y="270" text-anchor="middle" class="av" id="t_${s.tag}"></text>`);
@@ -111,9 +115,10 @@
         parts.push(VIEWS._airSection[s.type].draw(s, p, id, L));
       }
     });
-    parts.push(`<text x="20" y="295" class="al" id="t_summary"></text>
+    const hasInlet = L.supply.some(s => s.type === 'ducted_inlet');
+    parts.push(`<text x="20" y="${hasInlet ? 302 : 295}" class="al" id="t_summary"></text>
       <defs><pattern id="pf" width="4" height="4" patternUnits="userSpaceOnUse"><path d="M0,4 l4,-4" stroke="var(--muted)"/></pattern></defs>`);
-    return `<svg class="ahusvg" viewBox="0 0 ${W} 300" role="img" aria-label="Air unit schematic">${parts.join('')}</svg>`;
+    return `<svg class="ahusvg" viewBox="0 0 ${W} ${hasInlet ? 308 : 300}" role="img" aria-label="Air unit schematic">${parts.join('')}</svg>`;
   }
 
   const view = {
@@ -161,6 +166,11 @@
           set('t_ea', `${f0(g.ea_dmpr_pos)}%`);
           set('t_radmpr', `${f0(g.ra_dmpr_pos)}%`);
           vals.push(['True mixed air', f1(g.mixed_temp) + ' °F']);
+        } else if (sec.type === 'ducted_inlet') {
+          turn('d_' + sec.tag, g[sec.pos], true);
+          set('t_' + sec.tag, `${f0(g[sec.pos])}%` + (g[sec.es] ? ' ✓' : ' ·'));
+          set(`t_${sec.tag}_t`, `${f0(g[sec.cfm])} cfm · ${f1(g[sec.temp])}°F`);
+          vals.push([`Air from ${sec.label}`, `${f0(g[sec.cfm])} cfm at ${f1(g[sec.temp])} °F`]);
         } else if (sec.type === 'damper') {
           turn('d_' + sec.tag, g[sec.pos]);
           set('t_' + sec.tag, `${f0(g[sec.pos])}%` + (sec.es ? (g[sec.es] ? ' ✓' : ' ·') : ''));

@@ -1460,3 +1460,55 @@ class ExhaustAir(Section):
     def publish(self, s: Dict[str, Any]) -> None:
         s["ea_cfm"] = round(self.unit.q_e, 0)
         s["building_p"] = round(self.unit.space_pressure(), 3)
+
+
+# ----------------------------------------------------------------------------- ducted inlet (air from another unit)
+
+@section_type
+class DuctedInlet(Damper):
+    """
+    Air from another unit's supply duct (a DOAS) into this unit's mixing plenum, through an
+    isolation damper (2-position, end switch) with an entering air temperature sensor.
+    The source's duct sees this damper and the mixing plenum pressure behind it; this unit
+    gets the source's airflow and air (docs/AHU_SECTIONS_DESIGN.md, section 6).
+    """
+
+    KIND = "ducted_inlet"
+
+    def declare(self, m: Meta) -> None:
+        self.spec.setdefault("name", f"{self.tag.upper()} air damper")
+        self.spec.setdefault("c_open", 11200.0)       # 5,000 cfm at 0.2 in. w.c. fully open (A)
+        super().declare(m)
+        self.temp = self.spec.get("temp", f"{self.tag}_temp")
+        m.sig(self.temp, "degreesFahrenheit", f"{self.tag.upper()} air entering the mixing plenum")
+        m.sig(f"{self.tag}_cfm", "cubicFeetPerMinute", f"Airflow from {self.tag.upper()}")
+        self.source = None                            # the unit whose duct feeds this inlet (oa_from)
+
+    def reset(self) -> None:
+        super().reset()
+        self.t_in = self.p.get("initial_zone_temp", 72.0)
+
+    def flow(self) -> float:
+        src = self.source
+        return max(0.0, src.duct.q_vav) if src is not None and src.duct is not None else 0.0
+
+    def stream(self) -> Optional[AirState]:
+        src = self.source
+        if src is None or self.flow() <= 1.0:
+            return None
+        return AirState(src.t_sa, src.w_sa, src.co2_sa)
+
+    def track(self, h: float, t_plenum: float) -> None:
+        a = self.stream()
+        target = a.t if a is not None else t_plenum
+        self.t_in += (target - self.t_in) * min(1.0, h / 20.0)
+
+    def sensors(self) -> List[Sensor]:
+        return [Sensor(self.temp, lambda: self.t_in, noise_param="sensor_noise", digits=2)]
+
+    def page(self) -> Dict[str, Any]:
+        return {**super().page(), "type": self.KIND, "temp": self.temp, "cfm": f"{self.tag}_cfm"}
+
+    def publish(self, s: Dict[str, Any]) -> None:
+        super().publish(s)
+        s[f"{self.tag}_cfm"] = round(self.flow(), 0)

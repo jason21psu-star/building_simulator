@@ -6,6 +6,10 @@ Implemented as equipment type `ahu_vav_econ`
 (`hvacsim/models/ahu.py`, template `configs/templates/ahu_vav_econ.yaml`).
 See section 12 for how each part is simulated.
 
+The unit is now built from sections ([AHU_SECTIONS_DESIGN.md](AHU_SECTIONS_DESIGN.md));
+its behaviour is unchanged. On station 1 it also takes DOAS-1's air through a
+ducted inlet into the mixing plenum ([DOAS.md](DOAS.md)).
+
 ## 1. Air path
 
 ```

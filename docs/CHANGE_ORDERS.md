@@ -39,7 +39,9 @@ Field work for the trainee: add a network output in the logic that writes
 the simulator's new **BO-2** on device 4010002.
 
 Instance change in the host config. A `commands` list on an instance
-replaces the template's list, so repeat BO-1:
+replaces the template's list, so repeat BO-1 (or use `add_commands`, which
+appends to the template's list; `add_monitor` and `controller.add_writes`
+work the same way):
 
 ```yaml
   - name: UH-2-SIM

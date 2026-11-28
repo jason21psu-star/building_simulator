@@ -1,12 +1,31 @@
-# Air handlers built from sections, with outdoor air from a DOAS: design (for review)
+# Air handlers built from sections, with outdoor air from a DOAS: design
 
-Status: **building** (steps 1-5 of section 10 built: golden traces, sections framework, connection system, page renderer, DOAS-1). This is step 3 of the modularization
+Status: **built** (user doc: [DOAS.md](DOAS.md)). This is step 3 of the modularization
 plan:
 1. Drive interface: built ([DRIVE_INTERFACE_DESIGN.md](DRIVE_INTERFACE_DESIGN.md)).
 2. Vendor interfaces for chillers, boilers and generators: built
    ([EQUIPMENT_INTERFACE_DESIGN.md](EQUIPMENT_INTERFACE_DESIGN.md)).
 3. **AHU built from sections, with a general connection system (including
    outdoor air from a DOAS): this document.**
+
+**As built.** All twelve questions in section 11 were built with their proposed
+defaults. Changes and details found while building:
+- **Every golden trace is unchanged**, including the new `ahu_full` and
+  `air_coupled`; AHU-1's schematic is unchanged (screenshot compared).
+- **Supply fans have backdraft dampers** *(A)*: with no supply fan pressure
+  there is no supply flow, so a DOAS exhaust fan can't pull outdoor air
+  backwards through a stopped supply fan.
+- **DOAS-1's building leakage** is 8,000 cfm at 1 in. w.c. *(A)* in its own
+  space; on station 1 it uses AHU-1's building (`space_of`).
+- **Frost is a real limit without preheat**: at −5 °F DOAS-1 frosts and its
+  freezestat trips in about 7 minutes with the wheel at full speed (see
+  [DOAS.md](DOAS.md)). A preheat coil is one `water_coil` section away.
+- **New config keys:** `add_commands`, `add_monitor` and `controller.add_writes`
+  append to a template's lists, so AHU-1 gets its three DOAS points without
+  repeating its template.
+- The DOAS demo starts the supply fan 20 s (real time) after the dampers prove,
+  not 60 s, so it shows up promptly at high host speeds.
+- AHU-1's demo opens its DOAS damper when the unit has one.
 
 As in steps 1 and 2, today's AHU moves onto the new structure first **with
 its behaviour unchanged**, protected by golden traces. New equipment (the

@@ -28,8 +28,9 @@ from .base import EquipmentModel, FaultDef, ParamInfo, SignalDef
 from .components.airside import SENSIBLE
 from .components.drives import param_items as drive_param_items
 from .components.airside import damper_fraction, ssq
-from .components.sections import (SECTION_TYPES, AirState, Damper, Duct, EnergyWheel, ExhaustAir, Fan, FanArray, Filter,
-                                   Meta, MixingBox, Return, Space, Station, SteamHumidifierSection, WaterCoilSection)
+from .components.sections import (SECTION_TYPES, AirState, Damper, Duct, DuctedInlet, EnergyWheel, ExhaustAir, Fan,
+                                   FanArray, Filter, Meta, MixingBox, Return, Space, Station, SteamHumidifierSection,
+                                   WaterCoilSection)
 
 _A = "analog"
 
@@ -251,8 +252,13 @@ class AirUnit(EquipmentModel):
         self.ret = next(iter(kinds(self.ret_path, Return)), None)
         self.stations = kinds(self.supply, Station)
         self.wheels = kinds(self.supply, EnergyWheel)
-        self.k_secs = [s for s in self.supply if isinstance(s, (Filter, Damper))]
-        self.intake = next((s for s in self.supply if isinstance(s, Damper)), None)   # 100 % OA units
+        self.inlets = kinds(self.supply, DuctedInlet)
+        plain = lambda s: isinstance(s, (Filter, Damper)) and not isinstance(s, DuctedInlet)
+        self.k_secs = [s for s in self.supply if plain(s)]
+        self.intake = next((s for s in self.supply if isinstance(s, Damper) and not isinstance(s, DuctedInlet)), None)
+        self.feeds = None                             # the ducted inlet this unit's duct feeds (oa_from on the other unit)
+        self.space_owner = None                       # the unit whose space this unit's exhaust draws from (space_of)
+        self.exhausters: List[Any] = []               # units whose exhaust draws from this unit's space
         self.ex_k_secs = [s for s in self.ret_path if isinstance(s, (Filter, Damper))]
         for f in self.ret_path:
             if isinstance(f, Filter):
@@ -380,7 +386,10 @@ class AirUnit(EquipmentModel):
 
     # connection hooks (docs/AHU_SECTIONS_DESIGN.md section 6; nothing connected by default)
     def exhaust_air_in(self) -> AirState:
-        """Air entering the exhaust path: the space's air."""
+        """Air entering the exhaust path: the space's air (another unit's, with space_of)."""
+        if self.space_owner is not None:
+            t, w, c = self.space_owner.return_air()
+            return AirState(t, w, c)
         t, w, c = self.space.return_air(self.duct.q_vav if self.duct else 0.0, self._occ)
         return AirState(t, w, c)
 
@@ -391,20 +400,32 @@ class AirUnit(EquipmentModel):
         """The pressure of the space this unit supplies (in. w.c.)."""
         if self.mix is not None:
             return self.mix.p_b
+        if self.space_owner is not None:
+            return self.space_owner.space_pressure()
         return self.p_b_own
 
     def duct_target(self):
         """(conductance, back pressure) of the ducted inlet this unit's duct feeds, or None (the space)."""
-        return None
+        inlet = self.feeds
+        if inlet is None:
+            return None
+        target = inlet.unit
+        return inlet.conductance(), (target.mix.p_mp if target.mix is not None else 0.0)
 
     def space_extra_outflow(self) -> float:
-        return 0.0
+        """Other units' exhaust drawn from this unit's space (space_of)."""
+        return sum(max(0.0, x.q_e) for x in self.exhausters) if self.exhausters else 0.0
 
     def inlet_flow(self) -> float:
-        return 0.0
+        return sum(i.flow() for i in self.inlets) if self.inlets else 0.0
 
     def inlet_streams(self) -> list:
-        return []
+        out = []
+        for i in self.inlets:
+            a = i.stream()
+            if a is not None:
+                out.append((i.flow(), a))
+        return out
 
     @property
     def p_dis(self) -> float:
@@ -499,6 +520,8 @@ class AirUnit(EquipmentModel):
         t_oa, w_oa = p["oat"], p["oa_w"]
         t_ra, w_ra, co2_ra = self.return_air()            # zones + plenum gain from lights
         if self.mix is not None:
+            for i in self.inlets:
+                i.track(h, self.t_mix)
             a, q_coil, oa_frac = self.mix.mix(h, t_oa, w_oa, AirState(t_ra, w_ra), self.space.tz, self.space.wz,
                                               self.t_mix)
         else:
@@ -545,7 +568,8 @@ class AirUnit(EquipmentModel):
         else:
             co2_sa = a.co2 if Qs > 100 else co2_ra
             infil = max(0.0, self.q_e - self.duct.q_vav)
-        self.space.step(h, self._occ, self.duct.q_vav, AirState(t5, w5), co2_sa, t_oa, w_oa, infil, pa)
+        q_space = 0.0 if self.feeds is not None else self.duct.q_vav     # feeding another unit: not this space
+        self.space.step(h, self._occ, q_space, AirState(t5, w5), co2_sa, t_oa, w_oa, infil, pa)
         self.co2_sa = co2_sa                              # simulated VAV zones receive this
 
     def _intake(self, h: float, t_oa: float, w_oa: float):
@@ -595,7 +619,7 @@ class AirUnit(EquipmentModel):
 
     def shared_space_pressure(self):
         """The pressure of another unit's space this unit's exhaust draws from (space_of), or None."""
-        return None
+        return self.space_owner.space_pressure() if self.space_owner is not None else None
 
     # ------------------------------------------------------------- publish
 
@@ -638,6 +662,10 @@ class AirUnit(EquipmentModel):
         c = self.contacts()
         s["safety_chain_ok"] = bool(all(c[n] for n in self.safety_chain))
         s["sim_clock"] = self.clock().strftime("%a %Y-%m-%d %H:%M")
+        if self.space_owner is not None:              # space_of: show the space this unit serves
+            o = self.space_owner.signals
+            for k in ("zone_temp", "zone_rh", "zone_co2"):
+                s[k] = o.get(k, s[k])
         if hasattr(self, "_layout"):
             s["layout"] = self._layout
 

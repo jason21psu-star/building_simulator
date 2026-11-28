@@ -10,8 +10,8 @@ plan:
 1. Drive interface: built ([DRIVE_INTERFACE_DESIGN.md](DRIVE_INTERFACE_DESIGN.md)).
 2. **Vendor interfaces for chillers, boilers and generators: this document.**
 3. AHU built from sections, with a general connection system (including
-   outdoor air from a DOAS): design for review in
-   [AHU_SECTIONS_DESIGN.md](AHU_SECTIONS_DESIGN.md).
+   outdoor air from a DOAS): built ([AHU_SECTIONS_DESIGN.md](AHU_SECTIONS_DESIGN.md),
+   [DOAS.md](DOAS.md)).
 
 It follows the drive interface: one interface per equipment family, with
 today's vendors moved behind it unchanged and protected by golden traces. A

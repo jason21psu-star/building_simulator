@@ -210,10 +210,20 @@ def resolve_instance(inst: Dict[str, Any], base_dir: Path, index: int) -> Dict[s
         tpath = (base_dir / inst.pop("template")).resolve()
         merged = yaml.safe_load(tpath.read_text()) or {}
         merged["_template"] = str(tpath)
-    # list sections given on the instance replace the template's list
+    # list sections given on the instance replace the template's list; add_<key> appends to it
     for key in LIST_KEYS:
         if key in inst:
             merged[key] = inst.pop(key)
+    for key in ("commands", "monitor"):
+        if f"add_{key}" in inst:
+            merged[key] = list(merged.get(key) or []) + list(inst.pop(f"add_{key}") or [])
+    ctl = inst.get("controller")
+    if isinstance(ctl, dict) and "add_writes" in ctl:
+        ctl = dict(ctl)
+        extra = list(ctl.pop("add_writes") or [])
+        inst["controller"] = ctl
+        merged.setdefault("controller", {})
+        merged["controller"]["writes"] = list(merged["controller"].get("writes") or []) + extra
     merged = _deep_merge(merged, inst)
 
     if "name" not in merged:
