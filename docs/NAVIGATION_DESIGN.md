@@ -1,7 +1,12 @@
 # Simulator page navigation: order, systems and an overview: design
 
-Status: **design for review**. Questions are in section 6, each with a
-proposed default. Nothing here changes a model, a BACnet object or a golden
+Status: **design, reviewed**. The answers to the section 6 questions are
+recorded there and folded into sections 2-4:
+- the category order lives in a navigation config file, starting from the
+  proposed order (question 1);
+- every air handler, the DOAS included, is its own system (question 3);
+- every unit page links back to the overview (question 6);
+- every other question keeps its proposed default. Nothing here changes a model, a BACnet object or a golden
 trace: this is the web page and the `/api` data behind it.
 
 Station 1 now has 18 instances, and the page shows one tab per instance. This
@@ -55,22 +60,45 @@ separate from the step order. `Host.units` keeps the step order the physics
 needs. `host_state()` sends the units in display order, each with its
 `category`, `system` and `rank`.
 
-**Categories** follow the equipment type, in this order:
+**Categories** come from a navigation config file, `configs/navigation.yaml`.
+A host config can name its own with `web: { navigation: <file> }`; without one
+it uses `configs/navigation.yaml`. The file starts with the proposed order:
 
-| # | Category | Types | Station 1 |
-|---|---|---|---|
-| 1 | Site | `weather_station`, `gen_plant` | WX-1, GEN-PLANT-1 |
-| 2 | Plants | `chw_plant`, `hw_plant` | CHP-1, HWP-1 |
-| 3 | Air | `ahu_vav_econ`, `ahu`, `doas` | AHU-1, DOAS-1 |
-| 4 | Zones | `vav_rh` | VAV-1..6 |
-| 5 | Heating | `hw_unit_heater` | UH-1-SIM, UH-2-SIM |
-| 6 | Drives | `vfd_fan` | SF-1..4-VFD |
+```yaml
+# Tab order on the simulator page (docs/NAVIGATION_DESIGN.md).
+# Categories in display order. A unit is in the first category that lists
+# its name under `units`, else the first that lists its equipment type.
+# Within a category: the names under `units` first, in that order, then the
+# rest in host config file order.
+categories:
+  - { name: Site,    types: [weather_station, gen_plant] }
+  - { name: Plants,  types: [chw_plant, hw_plant] }
+  - { name: Air,     types: [ahu_vav_econ, ahu, doas] }
+  - { name: Zones,   types: [vav_rh] }
+  - { name: Heating, types: [hw_unit_heater] }
+  - { name: Drives,  types: [vfd_fan] }
+```
 
-- Within a category, units keep **config file order**. That is the order the
-  instructor wrote them in, and the order the CSV schedules list them.
-- A type the table doesn't know goes last, in config order.
-- An instance can set `category: <name>` to move to another category, for
-  example a lab unit heater shown with the air units.
+| # | Category | Station 1 |
+|---|---|---|
+| 1 | Site | WX-1, GEN-PLANT-1 |
+| 2 | Plants | CHP-1, HWP-1 |
+| 3 | Air | AHU-1, DOAS-1 |
+| 4 | Zones | VAV-1..6 |
+| 5 | Heating | UH-1-SIM, UH-2-SIM |
+| 6 | Drives | SF-1..4-VFD |
+
+- Within a category, units keep **config file order** unless the category
+  lists them under `units`. Config file order is the order the instructor
+  wrote them in, and the order the CSV schedules list them.
+- **Moving a unit to another category:** list it under that category's
+  `units`, for example `units: [UH-1-SIM]` on Air to show a lab unit heater
+  with the air units.
+- **Unknown names and types:** a name under `units` that isn't on the host
+  gets a warning at start-up. A type no category lists goes in an "Other"
+  category at the end, in config order.
+- The file is read at start-up, and checked: a category without a name, or a
+  name used twice, stops the host with a message.
 
 Without option 3, this alone gives:
 `WX-1 GEN-PLANT-1 │ CHP-1 HWP-1 │ AHU-1 DOAS-1 │ VAV-1 … VAV-6 │ UH-1 UH-2 │ SF-1 … SF-4`,
@@ -82,9 +110,10 @@ with a thin divider between categories. Option 3 builds on this order.
 
 Every unit belongs to exactly one **system**, the group it is shown in.
 
-1. **Air:** an air handler is a system. Its children are:
-   - the units with `served_by` naming it (VAV boxes);
-   - the units it takes air from with `oa_from` (DOAS-1).
+1. **Air:** every air handler, the DOAS included, is its own system. Its
+   children are the units with `served_by` naming it (VAV boxes). `oa_from` and
+   `space_of` do **not** make children: DOAS-1 feeds AHU-1 but is its own
+   system, with its own controller and plant connections.
 2. **Plants, weather, generators:** each is its own system with no children.
    Water and power links do **not** make parents: AHU-1 is on HWP-1's water,
    but it stays its own system, and everything is on GEN-PLANT-1's power.
@@ -97,19 +126,18 @@ Every unit belongs to exactly one **system**, the group it is shown in.
    example, `system: AHU-1` on the four bench drives would show them under
    AHU-1 for a lab where they stand next to it.
 
-A unit fed by two parents (a DOAS feeding two AHUs, not possible today) goes
-under the first. `oa_from` already allows only one.
+`served_by` names one unit, so no unit has two parents.
 
 **Station 1:**
 
 ```
-Overview │ WX-1 │ GEN-PLANT-1 │ CHP-1 │ HWP-1 │ AHU-1 (8) │ Unit heaters (2) │ Drives (4)
+Overview │ WX-1 │ GEN-PLANT-1 │ CHP-1 │ HWP-1 │ AHU-1 (7) │ DOAS-1 │ Unit heaters (2) │ Drives (4)
 ```
 
 When AHU-1 is selected:
 
 ```
-AHU-1 · DOAS-1 │ VAV-1 · VAV-2 · VAV-3 · VAV-4 · VAV-5 · VAV-6
+AHU-1 │ VAV-1 · VAV-2 · VAV-3 · VAV-4 · VAV-5 · VAV-6
 ```
 
 The parent comes first, then its children in display order (category, then
@@ -119,8 +147,13 @@ config). Categories are separated by the same divider as in section 2.
 
 - **System tab status dot:** the worst status of the system's units (red,
   then amber, then green, then grey). A count badge shows how many units have
-  active faults, for example "AHU-1 (8) ●2".
-- **One-unit systems** (WX-1, CHP-1 and so on) show no second row; clicking
+  active faults, for example "AHU-1 (7) ●2".
+- **Back to the overview from every unit:** the unit page header starts with
+  a breadcrumb, `Overview › AHU-1 › VAV-3` (`Overview › CHP-1` for a one-unit
+  system). Each part is a link: Overview opens the overview, and the system
+  name opens the system's head unit (or its first unit for a shared system).
+  The Overview tab stays first in the top row as well.
+- **One-unit systems** (WX-1, CHP-1, DOAS-1 and so on) show no second row; clicking
   the system tab opens the unit directly.
 - **Remembers the last unit:** going back to AHU-1 reopens the child you were
   on (kept per browser in `localStorage`; the page still works without it).
@@ -128,8 +161,8 @@ config). Categories are separated by the same divider as in section 2.
   existing links and bookmarks keep working.
 - **Links from the drawings:** where a page already draws another unit,
   clicking it opens that unit:
-  - the DOAS inlet on AHU-1's drawing;
-  - "from AHU-1" on DOAS-1's drawing;
+  - the DOAS inlet on AHU-1's drawing (opens DOAS-1, another system);
+  - "from AHU-1" on DOAS-1's drawing (opens AHU-1);
   - the connected-unit names in the HW plant's branch table;
   - the "VAV boxes" rows on AHU-1's page (open the first box).
 - **Small screens:** both rows wrap as the tabs do today.
@@ -140,13 +173,13 @@ config). Categories are separated by the same divider as in section 2.
 null). `host_state()` adds a `systems` list:
 
 ```json
-{"name": "AHU-1", "units": ["AHU-1", "DOAS-1", "VAV-1", "...", "VAV-6"], "head": "AHU-1"}
+{"name": "AHU-1", "units": ["AHU-1", "VAV-1", "...", "VAV-6"], "head": "AHU-1"}
 {"name": "Unit heaters", "units": ["UH-1-SIM", "UH-2-SIM"], "head": null}
 ```
 
 `head` is the unit the system is named after; it is null for a shared system.
 The page builds both rows from this list, so the rules in 3.1 live in one
-place: a new `hvacsim/navigation.py`, next to `connections.py`, and they are
+place, with the navigation file: a new `hvacsim/navigation.py`, next to `connections.py`, and they are
 tested there.
 
 ## 4. Overview page (option 5)
@@ -159,11 +192,12 @@ display order.
 │ SAT 55.2 °F · static 1.48" ·      │ │ CHWS 44.1 °F · 212 tons · dP     │
 │ 18,400 cfm · occupied             │ │ 12.0 psi · 2 chillers            │
 │ ─────────────────────────────────  │ └──────────────────────────────────┘
-│ ● DOAS-1   SAT 70.1 · 4,480 cfm    │ ┌ GEN-PLANT-1 ────────────────── ● ┐
-│ ● VAV-1    72.4 °F · 640 cfm       │ │ utility OK · 0 sets · 410 kW     │
-│ ● VAV-2    73.0 °F · 480 cfm   ⚠1  │ └──────────────────────────────────┘
-│ ...                               │
-└───────────────────────────────────┘
+│ ● VAV-1    72.4 °F · 640 cfm       │ ┌ GEN-PLANT-1 ────────────────── ● ┐
+│ ● VAV-2    73.0 °F · 480 cfm   ⚠1  │ │ utility OK · 0 sets · 410 kW     │
+│ ...                               │ └──────────────────────────────────┘
+└───────────────────────────────────┘ ┌ DOAS-1 ─────────────────────── ● ┐
+                                      │ SAT 70.1 °F · 4,480 cfm · 20 rpm │
+                                      └──────────────────────────────────┘
 ```
 
 - **Card header:** the system name, its worst status dot, the head unit's key
@@ -201,45 +235,43 @@ is polled once a second instead of `/api/state`. Opening a unit goes back to
 
 ## 5. Build plan
 
-1. **`hvacsim/navigation.py`:** categories, display order, systems (the 3.1
-   rules) and `category` / `system` config keys, with unit tests: station 1,
-   overrides, unknown types, the one-unit and shared-system cases.
+1. **`hvacsim/navigation.py` and `configs/navigation.yaml`:** categories,
+   display order, systems (the 3.1 rules) and the `system` instance key, with
+   unit tests: station 1, `units` lists, unknown names and types, a bad file,
+   the one-unit and shared-system cases.
 2. **Runner and web:** `summary()` fields, `host_state()["systems"]`, `KEY` on
    each model, `/api/overview`. Tests for the API.
-3. **Page:** two-row navigation, remembered child, hash links, drawing links.
+3. **Page:** two-row navigation, breadcrumb back to the overview, remembered
+   child, hash links, drawing links.
 4. **Overview view:** cards, host strip, Clear all faults.
-5. **Docs:** README page section, CHANGE_ORDERS (`category`, `system`,
+5. **Docs:** README page section, CHANGE_ORDERS (navigation file, `system`,
    `overview` keys), screenshots; a Playwright check that every tab and card
    opens its unit with no console errors.
 
 No model, BACnet or golden trace change, so the existing suite is the
 regression check, plus the new tests.
 
-## 6. Questions for review
+## 6. Questions for review: answers
 
-1. **Category order.** *Default:* Site, Plants, Air, Zones, Heating, Drives
-   (section 2). The alternative is plain config file order, with the
-   instructor ordering the file.
-2. **Weather and generators.** *Default:* WX-1 and GEN-PLANT-1 are separate
-   top tabs. The alternative is one "Site" system holding both, which saves a
-   top tab.
-3. **DOAS-1 placement.** *Default:* under AHU-1 (it feeds AHU-1 by
-   `oa_from`). The alternative keeps it as its own system, since it has its
-   own controller and its own plant connections.
-4. **Shared systems.** *Default:* two or more standalone units of one
+1. **Category order.** **Decided:** a navigation config file
+   (`configs/navigation.yaml`, section 2), starting from the proposed order:
+   Site, Plants, Air, Zones, Heating, Drives.
+2. **Weather and generators.** **Default kept:** WX-1 and GEN-PLANT-1 are
+   separate top tabs.
+3. **DOAS-1 placement.** **Decided:** every air handler is its own system,
+   DOAS-1 included. Only `served_by` (VAV boxes) makes children (section 3.1).
+4. **Shared systems.** **Default kept:** two or more standalone units of one
    category become one system ("Unit heaters", "Drives"); a single one stays
    its own top tab.
-5. **Bench drives.** *Default:* SF-1..4-VFD stay in "Drives", not under AHU-1
-   (section 1). Station 1 can move them with `system: AHU-1` if that matches
-   the lab.
-6. **Overview as the landing page.** *Default:* the page opens on Overview
-   when the URL names no unit; a `#unit` link still opens that unit.
-7. **Key values.** *Default:* the table in section 4, set in each model's
-   `KEY` with a per-instance `overview:` override.
-8. **Clear all faults on the overview.** *Default:* yes, with a confirm
-   dialog, since it clears every unit's faults at once.
-9. **Hidden units.** *Default:* none hidden. The alternative is `hidden: true`
-   on an instance, for units a class shouldn't see yet (they still run and
-   talk BACnet).
-10. **System tab badge.** *Default:* unit count in brackets plus a red fault
-    count when any. The alternative is the status dot only.
+5. **Bench drives.** **Default kept:** SF-1..4-VFD stay in "Drives", not under
+   AHU-1. Station 1 can move them with `system: AHU-1` if that matches the lab.
+6. **Overview as the landing page.** **Default kept**, and **every unit page
+   links back to the overview** with a breadcrumb (section 3.2). The page opens
+   on Overview when the URL names no unit; a `#unit` link still opens that unit.
+7. **Key values.** **Default kept:** the table in section 4, set in each
+   model's `KEY` with a per-instance `overview:` override.
+8. **Clear all faults on the overview.** **Default kept:** yes, with a
+   confirm dialog.
+9. **Hidden units.** **Default kept:** none hidden; no `hidden` key.
+10. **System tab badge.** **Default kept:** unit count in brackets plus a red
+    fault count when any.
