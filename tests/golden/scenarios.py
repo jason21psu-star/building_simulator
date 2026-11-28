@@ -343,6 +343,180 @@ def gen_plant() -> List[Dict[str, Any]]:
     return snaps
 
 
+# ----------------------------------------------------------------------------- AHU sections (step 3)
+
+def ahu_full() -> List[Dict[str, Any]]:
+    """AHU air conditions: winter preheat / humidifier / freeze, economizer swing, summer cooling, faults."""
+    from hvacsim import psychro
+    from hvacsim.models import MODELS
+    pa = psychro.p_atm(0)
+    m = MODELS["ahu_vav_econ"]({"oat": 20.0, "oa_w": psychro.w_from_rh(20.0, 60.0, pa),
+                                "clock_start": "2026-01-14 09:00"}, seed=3)
+    snaps: List[Dict[str, Any]] = []
+    for s in ("sf1", "sf2", "sf3", "sf4"):
+        m.set_input(f"{s}_ss", True)
+        m.set_input(f"{s}_vfd_spd", 75.0)
+    m.set_input("rf_ss", True)
+    m.set_input("rf_vfd_spd", 60.0)
+    m.set_input("ma_dmpr", 36.0)                       # minimum OA
+    m.set_input("ph_vlv", 70.0)
+    m.set_input("htg_vlv", 40.0)
+    m.set_input("hum_enable", True)
+    m.set_input("hum_vlv", 80.0)
+    _run(m, 600, 1.0, 20, snaps, tag="winter")
+    for s in ("sf1", "sf2", "sf3", "sf4"):             # low airflow, cool supply: the humidifier reaches its limit
+        m.set_input(f"{s}_vfd_spd", 45.0)
+    m.set_input("ph_vlv", 30.0)
+    m.set_input("htg_vlv", 0.0)
+    m.set_fault("hum_valve_stuck_open", True)
+    _run(m, 400, 1.0, 20, snaps, tag="hum high limit")
+    m.set_fault("hum_valve_stuck_open", False)
+    m.set_input("hum_enable", False)
+    for s in ("sf1", "sf2", "sf3", "sf4"):
+        m.set_input(f"{s}_vfd_spd", 75.0)
+    m.set_fault("ph_wire_broken", True)                # preheat goes closed
+    m.set_input("ma_dmpr", 100.0)                      # full OA at 20 °F: freezestat
+    _run(m, 400, 1.0, 10, snaps, tag="freeze")
+    m.set_fault("ph_wire_broken", False)
+    m.set_input("ma_dmpr", 20.0)                       # OA closed, preheat back: the freezestat warms
+    m.set_input("ph_vlv", 100.0)
+    for _ in range(40):
+        _run(m, 30, 1.0, 30, snaps, tag="recover")
+        try:
+            m.action("frz_reset")
+            break
+        except ValueError:
+            pass
+    m.set_input("ma_dmpr", 36.0)
+    m.set_input("ph_vlv", 70.0)
+    _run(m, 300, 1.0, 20, snaps, tag="reset")
+    m.set_param("oat", 62.0)                           # economizer weather
+    m.p["oa_w"] = psychro.w_from_rh(62.0, 50.0, pa)
+    m.set_input("ph_vlv", 20.0)
+    m.set_input("htg_vlv", 20.0)
+    for pos in (50.0, 75.0, 100.0):
+        m.set_input("ma_dmpr", pos)
+        _run(m, 240, 1.0, 40, snaps, tag=f"economizer {pos:.0f}")
+    m.set_param("oat", 88.0)                           # summer: minimum OA, cooling
+    m.p["oa_w"] = psychro.w_from_rh(88.0, 55.0, pa)
+    m.set_input("ma_dmpr", 36.0)
+    m.set_input("clg_vlv", 85.0)
+    _run(m, 600, 1.0, 30, snaps, tag="summer")
+    for f in ("sat_offset", "oa_damper_stuck", "clg_valve_stuck", "filter_blown"):
+        m.set_fault(f, True)
+        _run(m, 120, 1.0, 30, snaps, tag=f)
+        m.set_fault(f, False)
+    m.action("coil_repair")
+    _run(m, 60, 1.0, 30, snaps, tag="repaired")
+    return snaps
+
+
+def _air_units():
+    """AHU-1, VAV-1 / VAV-2, UH-1, the CHW and HW plants and WX-1 from station 1, linked by the
+    host's own linking code, without BACnet (deterministic: seeded, fixed clocks)."""
+    from types import SimpleNamespace
+
+    from hvacsim.config import load_host_config
+    from hvacsim.models import MODELS
+    from hvacsim.runner import Host
+    cfg = load_host_config("configs/station-1.yaml")
+    keep = ("WX-1", "UH-1-SIM", "AHU-1", "VAV-1", "VAV-2", "CHP-1", "HWP-1")
+    units = []
+    for seed, inst in enumerate(i for i in cfg["instances"] if i["name"] in keep):
+        eq = inst["equipment"]
+        params = dict(eq.get("params") or {})
+        cls = MODELS[eq["type"]]
+        if "clock_start" in cls.DEFAULTS:
+            params["clock_start"] = "2026-01-14 10:00"
+        if eq["type"] == "weather_station":
+            params.update(oat=25.0, oa_rh=60.0)
+        if eq["type"] in ("chw_plant", "hw_plant"):
+            model = cls(params, layout=inst.get("plant_layout") or {}, seed=seed + 1)
+        else:
+            model = cls(params, seed=seed + 1)
+        units.append(SimpleNamespace(name=inst["name"], cfg=inst, model=model, weather=None, weather_params={}))
+    bare = SimpleNamespace(units=units)
+    bare.unit = lambda name: next(u for u in bare.units if u.name == name)
+    Host._link_weather(bare, "WX-1")
+    Host._link_air(bare)
+    Host._link_chw(bare)
+    Host._link_hw(bare)
+    return bare
+
+
+def _air_step(bare, dt: float) -> None:
+    for u in bare.units:
+        if u.weather is not None:
+            for param, signal in u.weather_params.items():
+                u.model.p[param] = u.weather.model.signals[signal]
+        u.model.step(dt)
+
+
+AIR_KEYS = {
+    "AHU-1": ["supply_cfm", "oa_cfm", "sa_temp_actual", "ph_lat", "cc_lat", "hc_lat", "ph_gpm", "cc_gpm", "hc_gpm",
+              "ph_lwt", "cc_lwt", "hc_lwt", "cc_tons", "ph_mbh", "hc_mbh", "sa_static_actual", "boxes_cfm",
+              "ra_temp_actual", "zone_temp", "zone_co2", "building_p"],
+    "VAV-1": None, "VAV-2": None, "UH-1-SIM": None,
+    "HWP-1": ["shws_actual", "shwr_actual", "plant_mbh", "shw_flow", "east_hw_remote_dp", "east.load_gpm"],
+    "CHP-1": None,
+}
+
+
+def air_coupled() -> List[Dict[str, Any]]:
+    """AHU-1 with two simulated VAV boxes and UH-1, on the CHW and HW plants (water and air connections)."""
+    from tests.test_chw_plant import start_train
+    bare = _air_units()
+    u = {x.name: x.model for x in bare.units}
+    ahu, hw, chw = u["AHU-1"], u["HWP-1"], u["CHP-1"]
+    I = hw.inputs
+    I["louver"] = True
+    for n in (1, 2):
+        I[f"phwp{n}_ss"], I[f"phwp{n}_vfd_spd"] = True, 91.7
+        I[f"b{n}.config"], I[f"b{n}.coils"], I[f"b{n}.rate_cmd"] = 5.0, 1.0, 70.0
+    I["shwp1_ss"], I["shwp1_vfd_spd"] = True, 85.0
+    start_train(chw, 1)
+    for s in ("sf1", "sf2", "sf3", "sf4"):
+        ahu.set_input(f"{s}_ss", True)
+        ahu.set_input(f"{s}_vfd_spd", 75.0)
+    ahu.set_input("rf_ss", True)
+    ahu.set_input("rf_vfd_spd", 60.0)
+    ahu.set_input("ma_dmpr", 36.0)
+    ahu.set_input("ph_vlv", 60.0)
+    ahu.set_input("htg_vlv", 30.0)
+    for name in ("VAV-1", "VAV-2"):
+        for d in u[name].INPUTS:
+            u[name].set_input(d.name, 60.0 if d.name.startswith("dmpr") else 50.0)
+    u["UH-1-SIM"].set_input("fan_cmd", True)
+    u["UH-1-SIM"].set_input("valve_cmd", True)
+    snaps: List[Dict[str, Any]] = []
+
+    def snap(tag):
+        out: Dict[str, Any] = {"t": round(ahu.sim_time, 3), "tag": tag}
+        for name, keys in AIR_KEYS.items():
+            m = u[name]
+            if keys is None:
+                keys = [d.name for d in m.SIGNALS if d.kind != "text"]
+            for k in keys:
+                if k in m.signals:
+                    v = m.signals[k]
+                    out[f"{name}.{k}"] = round(v, 6) if isinstance(v, float) else v
+        snaps.append(out)
+
+    def run(seconds, every, tag):
+        for i in range(int(seconds)):
+            _air_step(bare, 1.0)
+            if (i + 1) % every == 0:
+                snap(tag)
+    run(900, 60, "heating")
+    ahu.set_input("clg_vlv", 70.0)
+    ahu.set_input("ph_vlv", 20.0)
+    bare.unit("WX-1").model.p["oat"] = 85.0
+    run(900, 60, "cooling")
+    ahu.set_fault("chw_plant_off", True)
+    run(300, 60, "chw plant fault")
+    return snaps
+
+
 SCENARIOS: Dict[str, Callable[[], List[Dict[str, Any]]]] = {
     "vfd_hardwired": vfd_hardwired,
     "vfd_fieldbus": vfd_fieldbus,
@@ -352,6 +526,8 @@ SCENARIOS: Dict[str, Callable[[], List[Dict[str, Any]]]] = {
     "chiller_vendor": chiller_vendor,
     "boiler_vendor": boiler_vendor,
     "gen_plant": gen_plant,
+    "ahu_full": ahu_full,
+    "air_coupled": air_coupled,
 }
 
 
