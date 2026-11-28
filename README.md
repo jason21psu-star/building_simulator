@@ -70,13 +70,26 @@ pip install -r requirements.txt
 python -m hvacsim configs/station-1.yaml
 ```
 
-Open `http://<host>:8080`. One page covers every instance on the host, with a
-tab per unit showing:
-- the equipment animation
-- controller write status (object name → resolved object ID)
-- the priority array
-- fault injection
-- the event log
+Open `http://<host>:8080`. One page covers every instance on the host
+([docs/NAVIGATION_DESIGN.md](docs/NAVIGATION_DESIGN.md)):
+- **Overview** (the landing page): one card per system with each unit's status
+  dot, key values, active faults and controller-link problems, the host's
+  power state, and *Clear all faults* for every unit at once.
+- **System tabs:** each air handler, plant, the weather station and the
+  generator plant is a tab; VAV boxes sit under their AHU, and the unit
+  heaters and bench drives share a tab each. A system with several units
+  shows them in a second row. The order and grouping come from
+  `configs/navigation.yaml`.
+- **Unit pages** start with a breadcrumb back to the overview
+  (`Overview › AHU-1 › VAV-3`); `#VAV-3` in the URL opens that unit. Each
+  shows:
+  - the equipment animation (names of other units in a drawing link to them)
+  - controller write status (object name → resolved object ID)
+  - the priority array
+  - fault injection
+  - the event log
+
+![Overview page](docs/overview-page.png)
 
 **Demo mode** needs no network or controllers. The simulator runs mock ALC
 controllers in-process, with the named objects and a 68 °F thermostat per
@@ -96,6 +109,7 @@ python -m hvacsim configs/station-1.yaml --address 192.168.1.51/24 --controller 
 
 ```
 configs/station-1.yaml                       the host: router, network numbers, instances
+configs/navigation.yaml                      web page tab order and grouping (categories, shared systems)
 configs/templates/weather_station.yaml       weather station objects
 configs/templates/ahu_vav_econ.yaml          AHU points list (43 hardware points)
 configs/templates/doas.yaml                  DOAS points list (37 hardware points)
@@ -529,6 +543,7 @@ hvacsim/
   models/components/sections.py  Sections: mixing box, dampers, ducted inlet, filters, coils, humidifier, wheel, fans, duct
   models/components/water.py     Water connections (a coil fed from a plant branch)
   connections.py         Water, air (served_by, oa_from, space_of) and step-order links between units
+  navigation.py          Web page display order, systems (tabs) and overview key values
   psychro.py             Moist-air psychrometrics (I-P)
   config.py              Host config, templates, {placeholders}, validation
   bacnet_io.py           Router, per-instance devices, name lookup, controller writes

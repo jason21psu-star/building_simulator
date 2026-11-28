@@ -110,6 +110,26 @@ simulator router.
 
 ---
 
+## Web page tabs: order, grouping, overview values
+
+Nothing here changes a BACnet object; restart the host to apply.
+
+- **Order of the tabs:** edit the categories in `configs/navigation.yaml`
+  (or name another file with `web: { navigation: <file> }` in the host
+  config). Within a category, units follow the host config file order.
+- **Move or pin a unit:** list it under a category's `units`, for example
+  `- { name: Air, types: [ahu_vav_econ, ahu, doas], units: [UH-1-SIM] }`.
+- **Put a unit in another unit's tab:** `system: AHU-1` on the instance (for
+  example the bench drives next to AHU-1). `system: Lab bench` (not a unit
+  name) makes a shared tab of that name.
+- **Overview values for one unit:** `overview:` on the instance replaces
+  its type's key values:
+  `overview: [ { signal: zone_temp_actual, label: zone, units: "°F", digits: 1 } ]`.
+  For an on/off signal, `units: "occupied|unoccupied"` gives the text for
+  each state.
+
+---
+
 ## Re-addressing a controller
 
 The trainee picks each controller's device ID. Change

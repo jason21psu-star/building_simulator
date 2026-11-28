@@ -21,7 +21,7 @@ def u(name, type_, **cfg):
 def station_units():
     """Station 1 as instances in config file order (the step order is different)."""
     cfg = load_host_config("configs/station-1.yaml")
-    return [u(i["name"], i["equipment"]["type"], **{k: i[k] for k in ("served_by", "system") if k in i})
+    return [u(i["name"], i["equipment"]["type"], **{k: i[k] for k in ("served_by", "system", "oa_from", "space_of") if k in i})
             for i in cfg["instances"]], cfg
 
 
@@ -38,9 +38,12 @@ def test_station_1_order_and_systems():
     assert [(s["name"], s["head"], len(s["units"])) for s in nav.systems] == [
         ("WX-1", "WX-1", 1), ("GEN-PLANT-1", "GEN-PLANT-1", 1), ("CHP-1", "CHP-1", 1), ("HWP-1", "HWP-1", 1),
         ("AHU-1", "AHU-1", 7), ("DOAS-1", "DOAS-1", 1), ("Unit heaters", None, 2), ("Drives", None, 4)]
-    assert nav.info("VAV-3") == {"category": "Zones", "system": "AHU-1", "parent": "AHU-1"}
-    assert nav.info("DOAS-1") == {"category": "Air", "system": "DOAS-1", "parent": None}   # its own system
-    assert nav.info("SF-2-VFD") == {"category": "Drives", "system": "Drives", "parent": None}
+    assert nav.info("VAV-3") == {"category": "Zones", "system": "AHU-1", "parent": "AHU-1", "children": [],
+                                 "links": {}}
+    assert nav.info("DOAS-1") == {"category": "Air", "system": "DOAS-1", "parent": None, "children": [],  # own system
+                                  "links": {"supply_to": "AHU-1", "exhaust_from": "AHU-1"}}
+    assert nav.info("AHU-1")["children"] == STATION_ORDER[6:12] and nav.info("AHU-1")["links"] == {"inlet_from": "DOAS-1"}
+    assert nav.info("SF-2-VFD")["system"] == "Drives" and nav.info("SF-2-VFD")["parent"] is None
 
 
 def test_units_list_moves_and_pins_order():

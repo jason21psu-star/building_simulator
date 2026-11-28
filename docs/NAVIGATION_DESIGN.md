@@ -1,13 +1,35 @@
 # Simulator page navigation: order, systems and an overview: design
 
-Status: **design, reviewed**. The answers to the section 6 questions are
-recorded there and folded into sections 2-4:
-- the category order lives in a navigation config file, starting from the
-  proposed order (question 1);
-- every air handler, the DOAS included, is its own system (question 3);
-- every unit page links back to the overview (question 6);
-- every other question keeps its proposed default. Nothing here changes a model, a BACnet object or a golden
-trace: this is the web page and the `/api` data behind it.
+Status: **built** (user notes: README "Quick start", CHANGE_ORDERS "Web page
+tabs"; screenshot [overview-page.png](overview-page.png)). The answers to the
+section 6 questions are recorded there and folded into sections 2-4.
+
+**As built.** Changes and details found while building:
+- **Shared systems are opt-in per category** with `group: <name>` in the
+  navigation file. Site and Plants have no group, so WX-1 / GEN-PLANT-1 and
+  CHP-1 / HWP-1 stay separate tabs (question 2). Air has no group, so two AHUs
+  without boxes never share a tab (question 3). Zones, Heating and Drives
+  have groups ("Zones", "Unit heaters", "Drives").
+- **No per-instance `category:` key:** a category's `units` list moves or
+  pins a unit, so the order lives in one file.
+- **Status dots keep today's colours:** amber for active faults, red for
+  failing controller writes, green OK, grey no controller. A system shows its
+  worst unit (faults first).
+- **Clear all faults** is one endpoint, `POST /api/faults/clear_all`, not a
+  call per unit.
+- **`/api/overview`** is about 9.5 KB for station 1 (not 2 KB): each unit's
+  summary, key values, active fault labels and link problems.
+- **Air links in the navigation data** (`links`: `inlet_from`,
+  `supply_to`, `exhaust_from`; `children`) let the drawings link to other
+  units without the models knowing host names. DOAS-1's drawing now shows
+  "from AHU-1" and "to AHU-1" (it was clipped "from space"), and the 100 %
+  OA drawing got 55 px more width for them; AHU-1's drawing is unchanged.
+- **Bench drive key values** list both drive families' signal names (ACH580
+  `motor_current`, Z1000 `output_current`); a missing signal is skipped.
+- **Back / forward** in the browser move between units and the overview.
+- **Known, not changed:** at phone width (390 px) a unit page still scrolls
+  sideways because its equipment panel is wider than the screen; this was
+  already so before. The overview and the tab rows fit.
 
 Station 1 now has 18 instances, and the page shows one tab per instance. This
 design covers three changes that work together:

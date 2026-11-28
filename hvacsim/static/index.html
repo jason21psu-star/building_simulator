@@ -14,6 +14,7 @@
             --accent: #58a6ff; --ok: #3fb950; --warn: #d29922; --bad: #f85149; --chip: #242c38; }
   }
   * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
   body { margin: 0; background: var(--bg); color: var(--ink);
          font: 14px/1.4 system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
   header { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: baseline;
@@ -25,7 +26,36 @@
   nav#tabs button.sel { background: var(--panel); font-weight: 600; box-shadow: inset 0 3px 0 var(--accent); }
   .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); display: inline-block; }
   .dot.ok { background: var(--ok); } .dot.bad { background: var(--bad); } .dot.fault { background: var(--warn); }
-  @media (max-width: 1000px) { nav#tabs { padding: 10px 16px 0; } }
+  nav#tabs .n { font-weight: 400; color: var(--muted); }
+  nav#tabs .badge, .ovcard .badge { background: var(--bad); color: #fff; border-radius: 999px; padding: 0 6px; font-size: 11px; font-weight: 600; }
+  nav#subtabs { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; padding: 8px 20px; background: var(--panel);
+                border-bottom: 1px solid var(--line); }
+  nav#subtabs button { padding: 3px 10px; font-size: 13px; display: flex; gap: 6px; align-items: center; background: transparent; }
+  nav#subtabs button.sel { background: var(--chip); font-weight: 600; box-shadow: inset 0 -2px 0 var(--accent); }
+  nav#subtabs .sep { width: 1px; height: 18px; background: var(--line); margin: 0 6px; }
+  #crumbs { width: 100%; font-size: 13px; color: var(--muted); }
+  #crumbs a, a.ulink { color: var(--accent); text-decoration: none; }
+  #crumbs a:hover, a.ulink:hover { text-decoration: underline; }
+  svg a text { fill: var(--accent) !important; cursor: pointer; }
+  #overview { padding: 16px 20px; display: grid; gap: 16px; }
+  .ovhost { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; }
+  .ovgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 16px; align-items: start; }
+  .ovcard { padding: 0; overflow: hidden; }
+  .ovcard .head { display: flex; gap: 8px; align-items: center; padding: 10px 14px 4px; }
+  .ovcard .head a { font-weight: 600; font-size: 15px; color: var(--ink); text-decoration: none; }
+  .ovcard .head a:hover { text-decoration: underline; }
+  .ovcard .key { padding: 0 14px 10px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .ovcard .key b { color: var(--ink); font-weight: 600; }
+  .ovrow { display: grid; grid-template-columns: 12px minmax(64px, auto) 1fr auto; gap: 8px; align-items: baseline;
+           padding: 6px 14px; border-top: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+  .ovrow a { color: var(--ink); text-decoration: none; font-weight: 600; }
+  .ovrow a:hover { text-decoration: underline; }
+  .ovrow .k { color: var(--muted); } .ovrow .k b { color: var(--ink); font-weight: 600; }
+  .kv { white-space: nowrap; }
+  .ovprob { grid-column: 2 / -1; color: var(--bad); font-size: 12px; }
+  .ovcard .ovprob { padding: 0 14px 8px; }
+  @media (max-width: 1000px) { nav#tabs, nav#subtabs { padding-left: 16px; padding-right: 16px; } #overview { padding: 12px 16px; }
+    .ovgrid { grid-template-columns: 1fr; } }
   main { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 16px; padding: 16px 20px; }
   @media (max-width: 1000px) { main { grid-template-columns: 1fr; padding: 12px 16px; } }
   main.wide { grid-template-columns: 1fr; }
@@ -73,8 +103,14 @@
   <span class="meta" id="hostmeta"></span>
   <span class="meta" id="simtime"></span>
 </header>
-<nav id="tabs" aria-label="Equipment instances"></nav>
-<header style="border-top:1px solid var(--line)">
+<nav id="tabs" aria-label="Systems"></nav>
+<nav id="subtabs" aria-label="Units in this system" hidden></nav>
+<section id="overview" hidden>
+  <div class="panel ovhost" id="ovhost"></div>
+  <div class="ovgrid" id="ovgrid"></div>
+</section>
+<header style="border-top:1px solid var(--line)" id="unithead">
+  <nav id="crumbs" aria-label="Breadcrumb"></nav>
   <h1 id="title">Unit</h1>
   <span class="meta" id="devmeta"></span>
 </header>
@@ -152,10 +188,128 @@
 <script>
 const $ = id => document.getElementById(id);
 let faultsBuilt = false, paramsLoaded = false, ctlLoaded = false, paramsBuilt = false;
+// ----- navigation: systems, units, overview (docs/NAVIGATION_DESIGN.md) -----
+// unit === null is the overview; the URL hash names the unit (#VAV-3), no hash is the overview
 let unit = decodeURIComponent(location.hash.slice(1)) || null;
+let nav = {units: [], systems: []};
 function selectUnit(name) {
-  unit = name; location.hash = encodeURIComponent(name);
-  ctlLoaded = false; paramsLoaded = false; faultsBuilt = false; paramsBuilt = false;
+  unit = name || null;
+  const h = unit ? '#' + encodeURIComponent(unit) : '';
+  if (location.hash !== h) history.pushState(null, '', h || location.pathname + location.search);
+  ctlLoaded = false; paramsLoaded = false; faultsBuilt = false; paramsBuilt = false; currentView = null;
+  if (unit) remember(unit);
+  refresh();
+}
+function openUnit(name) { selectUnit(name); return false; }
+window.addEventListener('popstate', () => {
+  const n = decodeURIComponent(location.hash.slice(1)) || null;
+  if (n !== unit) selectUnit(n);
+});
+window.addEventListener('hashchange', () => {
+  const n = decodeURIComponent(location.hash.slice(1)) || null;
+  if (n !== unit) selectUnit(n);
+});
+function lastUnits() { try { return JSON.parse(localStorage.getItem('hvacsim.lastUnit') || '{}'); } catch (e) { return {}; } }
+function remember(name) {
+  const x = nav.units.find(u => u.name === name); if (!x) return;
+  try { const m = lastUnits(); m[x.system] = name; localStorage.setItem('hvacsim.lastUnit', JSON.stringify(m)); } catch (e) {}
+}
+function selectSystem(sysName) {
+  const sys = nav.systems.find(s => s.name === sysName); if (!sys) return;
+  const last = lastUnits()[sysName];
+  selectUnit(sys.units.includes(last) ? last : (sys.head || sys.units[0]));
+}
+const STATUS_RANK = {fault: 3, bad: 2, ok: 1, '': 0};
+function status(x) { return x.active_faults ? 'fault' : x.writes_ok === true ? 'ok' : x.writes_ok === false ? 'bad' : ''; }
+function worst(list) { return list.reduce((w, x) => STATUS_RANK[status(x)] > STATUS_RANK[w] ? status(x) : w, ''); }
+function esc(t) { return String(t).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c])); }
+function unitLink(name, text) { return `<a class="ulink" href="#${encodeURIComponent(name)}">${esc(text || name)}</a>`; }
+function renderNav(h) {
+  nav = {units: h.units, systems: h.systems};
+  const byName = Object.fromEntries(h.units.map(x => [x.name, x]));
+  const cur = unit ? byName[unit] : null;
+  $('tabs').innerHTML = `<button class="${unit ? '' : 'sel'}" onclick="selectUnit(null)"><span class="dot ${worst(h.units)}"></span>Overview</button>` +
+    h.systems.map(sy => {
+      const members = sy.units.map(n => byName[n]).filter(Boolean);
+      const faulted = members.filter(x => x.active_faults).length;
+      return `<button class="${cur && cur.system === sy.name ? 'sel' : ''}" onclick="selectSystem('${esc(sy.name)}')"
+        title="${esc(sy.units.join(', '))}"><span class="dot ${worst(members)}"></span>${esc(sy.name)}` +
+        (members.length > 1 ? ` <span class="n">(${members.length})</span>` : '') +
+        (faulted ? ` <span class="badge" title="${faulted} unit(s) with active faults">${faulted}</span>` : '') + '</button>';
+    }).join('');
+  const sys = cur && h.systems.find(sy => sy.name === cur.system);
+  $('subtabs').hidden = !(sys && sys.units.length > 1);
+  if (sys && sys.units.length > 1) {
+    let prevCat = null;
+    $('subtabs').innerHTML = sys.units.map(n => {
+      const x = byName[n]; if (!x) return '';
+      const sep = prevCat !== null && x.category !== prevCat ? '<span class="sep"></span>' : '';
+      prevCat = x.category;
+      return sep + `<button class="${n === unit ? 'sel' : ''}" onclick="selectUnit('${esc(n)}')" title="device ${x.device_instance} at ${x.address}">
+        <span class="dot ${status(x)}"></span>${esc(n)}</button>`;
+    }).join('');
+  }
+  if (cur) {
+    const head = sys && (sys.head || sys.units[0]);
+    $('crumbs').innerHTML = `<a href="#" onclick="return openUnit(null)">Overview</a> › ` +
+      (sys && sys.units.length > 1 && cur.name !== sys.head
+        ? `<a href="#${encodeURIComponent(head)}">${esc(sys.name)}</a> › ${esc(cur.name)}` : esc(cur.name));
+  }
+}
+function simClock(t) {
+  t = Math.round(t);
+  return `sim time ${Math.floor(t/3600)}h ${String(Math.floor(t/60)%60).padStart(2,'0')}m ${String(t%60).padStart(2,'0')}s`;
+}
+function keyText(key) { return key.map(k => '<span class="kv">' + (k.label ? `${esc(k.label)} <b>${esc(k.text)}</b>` : `<b>${esc(k.text)}</b>`) + '</span>').join(' · '); }
+function problems(x) {
+  return [...x.faults.map(f => '⚠ ' + esc(f)), ...x.link_problems.map(esc)];
+}
+async function refreshOverview() {
+  let o;
+  try { o = await (await fetch('/api/overview')).json(); } catch (e) { $('simtime').textContent = 'disconnected'; return; }
+  if (unit) return;                         // a unit was picked while this was loading
+  const h = o.host;
+  renderNav({...h, units: o.units});
+  $('overview').hidden = false; $('unithead').hidden = true; document.querySelector('main').hidden = true;
+  $('hostname').textContent = h.name;
+  $('hostmeta').textContent = `router device ${h.device_instance} · ${h.address} · IP network ${h.ip_network} → virtual network ${h.virtual_network}`;
+  $('simtime').textContent = `${simClock(h.sim_time)} · ${h.speed}× speed`;
+  const nFaults = o.units.reduce((n, x) => n + x.active_faults, 0);
+  const nUnits = o.units.filter(x => x.active_faults).length;
+  $('ovhost').innerHTML = `<b>${o.units.length} units</b>
+    <span>${h.utility_ok ? '<span class="pill on">utility power</span>' : '<span class="pill err">UTILITY FAILED</span>' +
+      (h.restore_in != null ? ` <span class="muted">restores in ${Math.max(0, Math.round(h.restore_in / 60))} min</span>` : '')}</span>
+    <span>${nFaults ? `<span class="pill err">${nFaults} active fault${nFaults > 1 ? 's' : ''} on ${nUnits} unit${nUnits > 1 ? 's' : ''}</span>` : '<span class="pill">no active faults</span>'}</span>
+    <span style="flex:1"></span>
+    <button onclick="clearAllFaults()" ${nFaults ? '' : 'disabled'}>Clear all faults</button>`;
+  const byName = Object.fromEntries(o.units.map(x => [x.name, x]));
+  $('ovgrid').innerHTML = h.systems.map(sy => {
+    const members = sy.units.map(n => byName[n]).filter(Boolean);
+    const head = sy.head ? byName[sy.head] : null;
+    const rows = members.filter(x => x !== head);
+    const faulted = members.filter(x => x.active_faults).length;
+    const probs = head ? problems(head) : [];
+    return `<section class="panel ovcard">
+      <div class="head"><span class="dot ${worst(members)}"></span>
+        <a href="#${encodeURIComponent(sy.head || sy.units[0])}">${esc(sy.name)}</a>
+        ${members.length > 1 ? `<span class="muted">${members.length} units</span>` : ''}
+        ${faulted ? `<span class="badge" title="units with active faults">${faulted}</span>` : ''}
+        <span style="flex:1"></span><span class="muted" style="font-size:12px">${head ? esc(head.equipment) : ''}</span></div>
+      ${head ? `<div class="key">${keyText(head.key)}</div>` : ''}
+      ${probs.length ? `<div class="ovprob">${probs.join('<br>')}</div>` : ''}
+      ${rows.map(x => {
+        const p = problems(x);
+        return `<div class="ovrow"><span class="dot ${status(x)}"></span>${unitLink(x.name)}
+          <span class="k">${keyText(x.key)}</span>
+          ${x.active_faults ? `<span class="badge" title="${esc(x.faults.join(', '))}">${x.active_faults}</span>` : '<span></span>'}
+          ${p.length ? `<div class="ovprob">${p.join('<br>')}</div>` : ''}</div>`;
+      }).join('')}
+    </section>`;
+  }).join('');
+}
+async function clearAllFaults() {
+  if (!confirm('Clear every active fault on every unit?')) return;
+  await fetch('/api/faults/clear_all', {method: 'POST'});
   refresh();
 }
 
@@ -265,25 +419,22 @@ function toggleFault(name, active) {
 }
 
 async function refresh() {
+  if (!unit) return refreshOverview();
   let s;
   try {
     const r = await fetch('/api/state' + (unit ? '?unit=' + encodeURIComponent(unit) : ''));
-    if (r.status === 404 && unit) { unit = null; return refresh(); }
+    if (r.status === 404 && unit) { return selectUnit(null); }
     s = await r.json();
   } catch (e) { $('simtime').textContent = 'disconnected'; return; }
   const g = s.signals, u = s.unit, h = s.host;
-  unit = u.name;
+  if (u.name !== unit) return;              // another unit (or the overview) was picked while this was loading
+  $('overview').hidden = true; $('unithead').hidden = false; document.querySelector('main').hidden = false;
   $('hostname').textContent = h.name;
   $('hostmeta').textContent = `router device ${h.device_instance} · ${h.address} · IP network ${h.ip_network} → virtual network ${h.virtual_network}`;
-  $('tabs').innerHTML = h.units.map(x => {
-    const cls = x.active_faults ? 'fault' : x.writes_ok === true ? 'ok' : x.writes_ok === false ? 'bad' : '';
-    return `<button class="${x.name === u.name ? 'sel' : ''}" onclick="selectUnit('${x.name}')" title="device ${x.device_instance} at ${x.address}">
-      <span class="dot ${cls}"></span>${x.name}</button>`;
-  }).join('');
+  renderNav(h);
   $('title').textContent = u.name;
   $('devmeta').textContent = `BACnet device ${u.device_instance} · ${u.address} · ${u.description}`;
-  const t = Math.round(u.sim_time);
-  $('simtime').textContent = `sim time ${Math.floor(t/3600)}h ${String(Math.floor(t/60)%60).padStart(2,'0')}m ${String(t%60).padStart(2,'0')}s · ${h.speed}× speed`;
+  $('simtime').textContent = `${simClock(u.sim_time)} · ${h.speed}× speed`;
   const sim = {speed: h.speed};
 
   if (currentView !== u.name) {

@@ -111,7 +111,8 @@
         <td class="v">${f0(g[b + '.flow'])}</td><td class="v">${f0(g[b + '.valve'])}%</td>
         <td class="v">${f1(g[b + '_hw_remote_dp'])}</td><td class="v">${f1(g[b + '.rwt'])}</td>
         <td class="v">${f1(g[b + '_hw_eob_temp'])}</td><td class="v">${f0(g[b + '.eob_pos'])}% · ${f1(g[b + '.eob_flow'])} gpm</td>
-        <td class="v">${f1(g[b + '.conn_flow'])} <span class="muted">${(L.connected || []).filter(c => c.branch === tag(b)).map(c => c.name).join(', ')}</span></td></tr>`).join('');
+        <td class="v">${f1(g[b + '.conn_flow'])} <span class="muted">${(L.connected || []).filter(c => c.branch === tag(b)).map(c =>
+          `<a class="ulink" href="#${encodeURIComponent(c.name)}">${c.name}</a>`).join(', ')}</span></td></tr>`).join('');
 
       const devView = d => vview(g, Object.keys(L.tags || {}).find(k => L.tags[k] === d.name) || '');
       $('hp_dev').innerHTML = (s.devices || []).map(d => `<tr><td><b>${d.name}</b></td><td>device ${d.device_instance} · ${d.address}</td>

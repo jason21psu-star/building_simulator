@@ -33,11 +33,14 @@
   const width = s => s.type === 'fan_array' ? 65 * Math.ceil(s.fans.length / 2) - 5 : (WIDTH[s.type] || 50);
 
   // ---------------------------------------------------------------- drawing (once per layout)
-  function draw(L) {
+  // another unit's name in the drawing, as a link to its page (docs/NAVIGATION_DESIGN.md section 3.2)
+  const svgLink = (name, textEl) => name ? `<a href="#${encodeURIComponent(name)}">${textEl}</a>` : textEl;
+
+  function draw(L, links = {}) {
     let x = 20, parts = [];
     const pos = [];
     L.supply.forEach((s, i) => { pos.push(x); x += width(s); });
-    const end = x, W = Math.max(760, end + 20);
+    const end = x, W = L.mixing ? Math.max(760, end + 20) : Math.max(760, end + 75);   // room for 'from AHU-1'
     const ret = L.return || [], rf = ret.find(r => r.type === 'fan'), rr = ret.find(r => r.type === 'return');
     // return path above the supply (mixing box units)
     if (L.mixing) {
@@ -51,7 +54,8 @@
       // exhaust path (100 % OA units): from the space on the right, out through the EA damper on the left
       const wi = L.supply.findIndex(s => s.type === 'energy_wheel'), wx = wi >= 0 ? pos[wi] : 300;
       parts.push(`<rect x="20" y="40" width="${end - 20}" height="50" fill="none" stroke="var(--ink)" stroke-width="1.5"/>
-        <text x="0" y="70" class="al">EA</text><text x="${end + 5}" y="70" class="al">from space</text>`);
+        <text x="0" y="70" class="al">EA</text>${svgLink(links.exhaust_from,
+          `<text x="${end + 5}" y="70" class="al">from ${links.exhaust_from || 'space'}</text>`)}`);
       ret.forEach(r => {
         if (r.type === 'damper') parts.push(`${damper(45, 65, false, 'd_' + r.tag)}<text x="45" y="34" text-anchor="middle" class="al">${r.label}</text>
           <text x="45" y="108" text-anchor="middle" class="av" id="t_${r.tag}"></text>`);
@@ -62,7 +66,8 @@
       });
     }
     parts.push(`<rect x="20" y="182" width="${end - 20}" height="66" fill="none" stroke="var(--ink)" stroke-width="1.5"/>
-      <text x="0" y="220" class="al">OA</text><text x="${end + 5}" y="220" class="al">SA</text>`);
+      <text x="0" y="220" class="al">OA</text><text x="${end + 5}" y="220" class="al">SA</text>` +
+      (links.supply_to ? svgLink(links.supply_to, `<text x="${end + 5}" y="234" class="al">to ${links.supply_to}</text>`) : ''));
     L.supply.forEach((s, i) => {
       const p = pos[i], id = `s${i}`;
       if (s.type === 'mixing_box') {
@@ -74,7 +79,8 @@
           ${damper(p + 40, 215, false, 'd_oa')}
           <text x="${p + 40}" y="270" text-anchor="middle" class="av" id="t_oa"></text>`);
       } else if (s.type === 'ducted_inlet') {
-        parts.push(`${damper(p + 45, 215, true, 'd_' + s.tag)}<text x="${p + 45}" y="176" text-anchor="middle" class="al">${s.label} air</text>
+        parts.push(`${damper(p + 45, 215, true, 'd_' + s.tag)}${svgLink(links.inlet_from,
+          `<text x="${p + 45}" y="176" text-anchor="middle" class="al">${links.inlet_from || s.label} air</text>`)}
           <text x="${p + 45}" y="270" text-anchor="middle" class="av" id="t_${s.tag}"></text>
           <text x="${p + 45}" y="284" text-anchor="middle" class="al" id="t_${s.tag}_t"></text>`);
       } else if (s.type === 'damper') {
@@ -145,10 +151,12 @@
       const g = s.signals, $ = id => document.getElementById(id);
       if (!g.layout) return;
       const box = $('au_svg');
-      if (box.dataset.layout !== g.layout) {
+      const me = ((s.host || {}).units || []).find(x => x.name === s.unit.name) || {};
+      const key = g.layout + JSON.stringify(me.links || {});
+      if (box.dataset.layout !== key) {
         view.L = JSON.parse(g.layout);
-        box.innerHTML = draw(view.L);
-        box.dataset.layout = g.layout;
+        box.innerHTML = draw(view.L, me.links || {});
+        box.dataset.layout = key;
       }
       const L = view.L;
       const set = (id, txt) => { const e = $(id); if (e) e.textContent = txt; };
@@ -207,7 +215,9 @@
           set(`t_${id}_sp`, `${f2(g[sec.static])}" w.c.`);
           set(`t_${id}_dis`, g.discharge_static != null ? `discharge ${f2(g.discharge_static)}"` : (g.oa_flow != null ? `${f0(g.oa_flow)} cfm` : ''));
           vals.push(['Fan total pressure', f2(g.fan_dp) + '" w.c.']);
-          if (g.vav_open_pct != null) vals.push(['VAV boxes open (aggregate)', f0(g.vav_open_pct) + ' %']);
+          if (g.vav_open_pct != null) vals.push(['VAV boxes open (aggregate)' + ((me.children || []).length
+            ? ' · ' + me.children.map(n => `<a class="ulink" href="#${encodeURIComponent(n)}">${n}</a>`).join(' ') : ''),
+            f0(g.vav_open_pct) + ' %']);
         } else if (VIEWS._airSection && VIEWS._airSection[sec.type]) {
           VIEWS._airSection[sec.type].render(sec, id, g, set, turn, spin, vals);
         }

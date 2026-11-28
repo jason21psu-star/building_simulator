@@ -171,10 +171,21 @@ class Navigation:
         for s in systems.values():                      # the head first, then display order
             if s["head"]:
                 s["units"].sort(key=lambda n: (n != s["head"], self.rank[n]))
+        # air links the drawings link to: inlet_from (oa_from), exhaust_from (space_of), supply_to
+        self.links: Dict[str, Dict[str, Any]] = {n: {} for n in names}
+        for x in units:
+            for key, out in (("oa_from", "inlet_from"), ("space_of", "exhaust_from")):
+                v = x.cfg.get(key)
+                if v in names:
+                    self.links[x.name][out] = v
+                    if key == "oa_from":
+                        self.links[v]["supply_to"] = x.name
+        self.children: Dict[str, List[str]] = {n: [c for c in self.order if self.parent[c] == n] for n in names}
         self.systems: List[Dict[str, Any]] = sorted(systems.values(), key=lambda s: min(self.rank[n] for n in s["units"]))
 
     def info(self, name: str) -> Dict[str, Any]:
-        return {"category": self.category[name], "system": self.system[name], "parent": self.parent[name]}
+        return {"category": self.category[name], "system": self.system[name], "parent": self.parent[name],
+                "children": self.children[name], "links": self.links[name]}
 
 
 # ----------------------------------------------------------------------------- overview key values
