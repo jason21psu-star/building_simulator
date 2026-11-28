@@ -188,9 +188,11 @@ class MockController:
         oid = ObjectIdentifier(f"{kind},{inst}")
         common = dict(objectIdentifier=oid, objectName=object_name, statusFlags=[0, 0, 0, 0])
         if kind == "analog-input":
-            obj = OOSAnalogInput(presentValue=Real(0.0), units=EngineeringUnits(units), outOfService=True, **common)
+            obj = OOSAnalogInput(presentValue=Real(0.0), units=EngineeringUnits(units), outOfService=True,
+                                 covIncrement=Real(0.1), **common)
         elif kind == "analog-value":
-            obj = AnalogValueObject(presentValue=Real(0.0), units=EngineeringUnits(units), outOfService=False, **common)
+            obj = AnalogValueObject(presentValue=Real(0.0), units=EngineeringUnits(units), outOfService=False,
+                                    covIncrement=Real(0.1), **common)
         elif kind == "binary-input":
             obj = OOSBinaryInput(presentValue=BinaryPV.inactive, outOfService=True, polarity="normal", **common)
         elif kind == "binary-value":

@@ -39,6 +39,7 @@ from bacpypes3.errors import PropertyError
 from bacpypes3.local.analog import AnalogInputObject, AnalogOutputObject, AnalogValueObject, AnalogValueObjectCmd
 from bacpypes3.local.binary import BinaryInputObject, BinaryOutputObject, BinaryValueObject, BinaryValueObjectCmd
 from bacpypes3.local.cmd import Commandable
+from bacpypes3.local.cov import GenericCriteria
 from bacpypes3.local.multistate import MultiStateInputObject, MultiStateValueObject
 from bacpypes3.local.networkport import NetworkPortObject
 from bacpypes3.pdu import Address
@@ -92,11 +93,11 @@ class ReadOnlyBinaryOutput(_ReadOnlyPV, BinaryOutputObject):
 
 
 class ReadOnlyMultiStateValue(_ReadOnlyPV, MultiStateValueObject):
-    pass
+    _cov_criteria = GenericCriteria          # bacpypes3 0.1.0 gives multi-state objects the analog criteria
 
 
 class ReadOnlyMultiStateInput(_ReadOnlyPV, MultiStateInputObject):
-    pass
+    _cov_criteria = GenericCriteria          # bacpypes3 0.1.0 gives multi-state objects the analog criteria
 
 
 class _Stamped:
@@ -128,6 +129,8 @@ class CmdAnalogValue(_Stamped, AnalogValueObjectCmd):
 
 class CmdMultiStateValue(_Stamped, Commandable, MultiStateValueObject):
     """Commandable multi-state value (e.g. Trane Chiller Mode Command BAS)."""
+
+    _cov_criteria = GenericCriteria
 
     _required = ("priorityArray",)
 
@@ -185,6 +188,15 @@ def _text(value: Any) -> str:
     if isinstance(value, bool):
         return {True: "YES", False: "NO"}[value]
     return str(value)
+
+
+# COV increment for analog objects: bacpypes3's COV detection subtracts it from the last reported
+# value, so every analog object must have one, or a COV subscription crashes the first value change.
+DEFAULT_COV_INCREMENT = 0.1
+
+
+def _cov_increment(cfg: Dict[str, Any]) -> Real:
+    return Real(float(cfg.get("cov_increment", DEFAULT_COV_INCREMENT)))
 
 
 def _is_binary(objid: ObjectIdentifier) -> bool:
@@ -356,6 +368,7 @@ def add_command_points(app: Application, model: EquipmentModel, cfg: List[Dict[s
                                    description=c.get("description", info.label if info else name),
                                    presentValue=Real(float(model.p[name])),
                                    units=EngineeringUnits(c.get("units", "noUnits")),
+                                   covIncrement=_cov_increment(c),
                                    outOfService=False, statusFlags=[0, 0, 0, 0])
             app.add_object(obj)
             params.append(ParamPoint(c["name"], objid, name, obj, float(model.p[name])))
@@ -383,6 +396,7 @@ def add_command_points(app: Application, model: EquipmentModel, cfg: List[Dict[s
             kwargs.update(numberOfStates=len(states), stateText=states)
         else:
             kwargs["units"] = EngineeringUnits(c.get("units", sdef.units))
+            kwargs["covIncrement"] = _cov_increment(c)
         obj = cls(**kwargs)
         obj._watchdog = bool(c.get("comm_watchdog", False))
         app.add_object(obj)
@@ -413,7 +427,7 @@ def add_monitor_points(app: Application, model: EquipmentModel, cfg: List[Dict[s
             extra = dict(presentValue=Unsigned(1), numberOfStates=len(states), stateText=states)
         elif kind.startswith("analog"):
             units = c.get("units", sdef.units if sdef.kind == "analog" else "noUnits")
-            extra = dict(presentValue=Real(0.0), units=EngineeringUnits(units))
+            extra = dict(presentValue=Real(0.0), units=EngineeringUnits(units), covIncrement=_cov_increment(c))
             if kind == "analog-output":
                 extra["relinquishDefault"] = Real(0.0)
         else:
@@ -455,13 +469,21 @@ def last_fieldbus_activity(app: Application, points: List[CommandPoint], params:
     return max(stamps) if stamps else 0.0
 
 
+_failed_points: set = set()
+
+
 def update_monitors(model: EquipmentModel, points: List[MonitorPoint]) -> None:
     for pt in points:
-        new = _to_bacnet(pt.objid, model.signals[pt.signal])
-        if isinstance(new, Unsigned) and int(new) > int(pt.obj.numberOfStates):
-            new = Unsigned(int(pt.obj.numberOfStates))
-        if pt.obj.presentValue != new:
-            pt.obj.presentValue = new
+        try:
+            new = _to_bacnet(pt.objid, model.signals[pt.signal])
+            if isinstance(new, Unsigned) and int(new) > int(pt.obj.numberOfStates):
+                new = Unsigned(int(pt.obj.numberOfStates))
+            if pt.obj.presentValue != new:
+                pt.obj.presentValue = new        # (COV detection runs here)
+        except Exception:                        # one bad object must never stop the simulation
+            if pt.name not in _failed_points:
+                _failed_points.add(pt.name)
+                log.exception("%s: updating %s failed (further errors for it not logged)", pt.name, pt.objid)
 
 
 def priority_summary(obj) -> Dict[str, Any]:

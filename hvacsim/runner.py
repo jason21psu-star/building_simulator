@@ -185,6 +185,7 @@ class Host:
         self._link_hw()
         self.gen = self._link_gen()
         self.modbus = self._make_modbus()
+        self._step_errors = set()
         self.mocks = self._build_demo_controllers() if (demo and demo_controllers) else []
 
     def _make_unit(self, inst: Dict[str, Any]):
@@ -418,7 +419,15 @@ class Host:
         if self.restore_at is not None and self.sim_time >= self.restore_at:
             self.power(True)
         for u in self.units:
-            u.step(dt)
+            try:
+                u.step(dt)
+            except Exception as err:             # a failing unit is logged; the rest of the host keeps running
+                key = (u.name, type(err).__name__, str(err))
+                if key not in self._step_errors:
+                    self._step_errors.add(key)
+                    log.exception("%s: simulation step failed (same error not logged again)", u.name)
+
+    _step_errors: set = set()
 
     def close(self) -> None:
         for server in getattr(self, "modbus_servers", []):
