@@ -8,6 +8,18 @@
 #  Values the simulator writes into the ALC controller (by object name):
 #    18 AI (sensors, CT amps, VFD feedback) and 9 BI (safeties, VFD faults)
 #  Contacts: True = closed = NORMAL for safeties, RO3 closed = healthy drive.
+#
+#  The unit is built from sections (docs/AHU_SECTIONS_DESIGN.md): mixing box,
+#  prefilter, preheat, MAT / freezestat station, SF-1..4 fan array, cooling
+#  and heating coils, steam humidifier, supply station, duct; return path with
+#  the return fan.  The section list is AHU_VAV_ECON in hvacsim/models/air_unit.py.
+#  Change a section for one instance without copying the template:
+#    params:
+#      unit:
+#        sections: { ph: { gpm: 30 } }                  # by tag
+#        add: [ { after: pf, type: filter, tag: ff, dp: ff_dp, clean_in: 0.5 } ]
+#  A different air handler: equipment type `ahu` with its own list,
+#    params: { unit: { supply: [...], return: [...], safety_chain: [...] } }
 # ===========================================================================
 
 model_name: VAV AHU (simulated)
