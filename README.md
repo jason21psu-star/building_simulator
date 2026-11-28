@@ -55,7 +55,7 @@ that network, the same way MS/TP devices sit behind a router:
 | `hw_unit_heater` | A (virtual I/O) | Hot water unit heater, 2-position valve, aquastat fan interlock (90 °F on / 80 °F off), 0-10 A CT on the fan motor |
 | `weather_station` | B (ALC reads it) | Shared outdoor air temp/RH for the ALC system and every simulator on the host. Derived dew point, enthalpy and wet bulb, sensor faults, "device offline" |
 | `ahu_vav_econ` | A (virtual I/O) | VAV AHU with economizer, 4-fan supply array with barometric dampers, return fan: 5 ACH580-style drives, preheat / CHW / HW coils with 2-way valves, steam humidifier with high limit, freezestat / high-static / smoke safety chain to drive DI4, aggregate VAV + building model. 43 hardware points (46 on station 1, with the DOAS-1 inlet). Built from sections. See [docs/AHU_DESIGN.md](docs/AHU_DESIGN.md) |
-| `doas` | A (virtual I/O) | Dedicated outdoor air unit: 2-position OA / EA dampers with end switches, enthalpy wheel on its own drive (frost, rotation sensor), CHW dehumidifying coil, HW reheat, supply and exhaust fans; feeds an AHU's mixing plenum (`oa_from`) or the space, exhausts from that AHU's building (`space_of`). 35 hardware points. See [docs/DOAS.md](docs/DOAS.md) |
+| `doas` | A (virtual I/O) | Dedicated outdoor air unit: 2-position OA / EA dampers with end switches, HW preheat (fails open) for wheel frost control, enthalpy wheel on its own drive (frost, rotation sensor), CHW dehumidifying coil, HW reheat, supply and exhaust fans; feeds an AHU's mixing plenum (`oa_from`) or the space, exhausts from that AHU's building (`space_of`). 37 hardware points. See [docs/DOAS.md](docs/DOAS.md) |
 | `ahu` | A | Any air unit from a section list (`params: {unit: {supply: [...], ...}}` or a preset with overrides). See [docs/DOAS.md](docs/DOAS.md#air-units-built-from-sections) |
 | `vav_rh` | A (virtual I/O) | Single-duct VAV with HW reheat, no fan: integrated 154 s damper actuator, airflow in cfm, 2-10 V reheat valve, zone with loads / humidity / CO2, zone sensor setpoint adjust (±1-5 °F) and override button (+30 min, max 120). Sits in an AHU's duct (`served_by`). Boxes come from a CSV schedule. See [docs/VAV_DESIGN.md](docs/VAV_DESIGN.md) |
 | `chw_plant` | A + B | Chilled water plant: YORK YK VSD and Trane CenTraVac chillers (Mode B, their own BACnet object lists and codes), headered primary / condenser pumps and UPS-backed secondary pumps on ACH580 drives, motorized isolation valves with end switches, cooling tower cells with basins / bypass / equalizer, stratified thermal storage tanks as the decoupler, risers with remote DP, building load, utility power failure. Equipment from one CSV per type. See [docs/CHILLER_PLANT_DESIGN.md](docs/CHILLER_PLANT_DESIGN.md) |
@@ -98,7 +98,7 @@ python -m hvacsim configs/station-1.yaml --address 192.168.1.51/24 --controller 
 configs/station-1.yaml                       the host: router, network numbers, instances
 configs/templates/weather_station.yaml       weather station objects
 configs/templates/ahu_vav_econ.yaml          AHU points list (43 hardware points)
-configs/templates/doas.yaml                  DOAS points list (35 hardware points)
+configs/templates/doas.yaml                  DOAS points list (37 hardware points)
 configs/templates/vav_rh.yaml                VAV box points list
 configs/vav_schedule.csv                     VAV schedule: one row per box (controller device, size, zone)
 configs/templates/chw_plant.yaml             chilled water plant (header sensor allocation, write settings)

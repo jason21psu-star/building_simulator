@@ -85,15 +85,20 @@ AHU_VAV_ECON: Dict[str, Any] = {
 # (A) throughout: no DOAS manual was provided (docs/AHU_SECTIONS_DESIGN.md, section 7)
 
 DOAS: Dict[str, Any] = {
-    "description": "DOAS: 100 % OA, energy wheel, CHW dehumidifying coil, HW reheat, supply and exhaust fans",
+    "description": "DOAS: 100 % OA, HW preheat, energy wheel, CHW dehumidifying coil, HW reheat, supply and exhaust fans",
     "design_cfm": 5000.0,
-    "casing_loss": 0.9,                   # coils and casing at design airflow, in. w.c.
+    "casing_loss": 1.0,                   # coils and casing at design airflow, in. w.c.
     "exhaust_casing_loss": 0.5,
     "supply": [
         {"type": "damper", "tag": "oa", "signal": "oa_dmpr", "end_switch": "oa_dmpr_es", "fail": "closed",
          "c_open": 15800.0, "stroke_s": 60.0, "name": "OA damper", "short": "OA"},
         {"type": "filter", "tag": "oaf", "dp": "oaf_dp", "clean_in": 0.35, "name": "OA filter",
          "label": "OA filter differential pressure", "short": "OAF"},
+        {"type": "water_coil", "tag": "phc", "valve": "ph_vlv", "fault_prefix": "ph", "medium": "hw", "fail": "open",
+         "wire_fault": True, "gpm": 16.0, "ewt": 140.0, "eat": -10.0, "lat": 20.0, "capacitance": 60.0,
+         "name": "Preheat coil", "label": "Preheat", "group": "Preheat coil", "short": "PH"},
+        {"type": "station", "label": "PH LAT", "sensors": [
+            {"name": "ph_lat", "kind": "temp", "label": "Preheat leaving air temp (entering the wheel)"}]},
         {"type": "energy_wheel", "tag": "whl", "loss": 0.6, "loss_exhaust": 0.6, "eff_sensible": 0.75,
          "eff_latent": 0.70, "rpm_max": 20.0, "rotation": "whl_rot", "exhaust_lat": "ex_lat", "dp": "whl_dp"},
         {"type": "station", "label": "WHL LAT", "sensors": [

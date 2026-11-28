@@ -17,9 +17,10 @@ defaults. Changes and details found while building:
   backwards through a stopped supply fan.
 - **DOAS-1's building leakage** is 8,000 cfm at 1 in. w.c. *(A)* in its own
   space; on station 1 it uses AHU-1's building (`space_of`).
-- **Frost is a real limit without preheat**: at −5 °F DOAS-1 frosts and its
-  freezestat trips in about 7 minutes with the wheel at full speed (see
-  [DOAS.md](DOAS.md)). A preheat coil is one `water_coil` section away.
+- **Preheat added after the build**: DOAS-1 frosted and tripped at −5 °F
+  without one, so a HW preheat coil (fails open, `ph_vlv` AO-6, `ph_lat` AI-18)
+  now sits between the OA filter and the wheel: 37 points (see
+  [DOAS.md](DOAS.md)).
 - **New config keys:** `add_commands`, `add_monitor` and `controller.add_writes`
   append to a template's lists, so AHU-1 gets its three DOAS points without
   repeating its template.

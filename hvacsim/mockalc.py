@@ -120,8 +120,9 @@ class DoasDemoLogic(AhuDemoLogic):
     A deliberately simple stand-in for a trainee's DOAS program (demo mode only), (A):
     open both dampers, prove the end switches, start the wheel and the exhaust fan, the
     supply fan 20 s later (real time); supply fan on OA airflow (4,500 cfm), exhaust fan at 90 % of its
-    speed; cooling coil to 52 °F leaving, reheat to 70 °F supply; wheel slowed when the
-    exhaust leaving it falls below 20 °F (frost control).
+    speed; preheat to 10 °F entering the wheel (frost control, fans on or off); cooling coil to
+    52 °F leaving, reheat to 70 °F supply; wheel slowed as a backup when the exhaust leaving it
+    still falls below 20 °F.
     """
 
     def __init__(self, mock: "MockController", device: int, label: str = "DOAS"):
@@ -152,6 +153,8 @@ class DoasDemoLogic(AhuDemoLogic):
             self.whl = max(20.0, self.whl - 2.0)
         else:
             self.whl = min(100.0, self.whl + 1.0)
+        if m.value("ph_lat") is not None:
+            self.ph = max(0.0, min(100.0, self.ph + 0.6 * (10.0 - v("ph_lat"))))
         self.clg = max(0.0, min(100.0, self.clg + 0.6 * (v("cc_lat") - 52.0))) if sf else 0.0
         self.htg = max(0.0, min(100.0, self.htg + 0.6 * (70.0 - v("sa_temp")))) if sf else 0.0
         two_ten = lambda pct: 20.0 + 0.8 * pct
@@ -160,6 +163,7 @@ class DoasDemoLogic(AhuDemoLogic):
             "binary-output,3": sf, "binary-output,4": fans, "binary-output,5": fans,  # SF, EF, wheel
             "analog-output,1": two_ten(self.clg), "analog-output,2": two_ten(self.htg),
             "analog-output,3": self.speed, "analog-output,4": 0.9 * self.speed, "analog-output,5": self.whl,
+            "analog-output,6": two_ten(self.ph),
         }
         for obj, val in outs.items():
             prev = self.last.get(obj)
@@ -175,7 +179,7 @@ class DoasDemoLogic(AhuDemoLogic):
                 self.address = None
                 return
         self.status = (f"dampers {'proven' if proven else 'opening'}, OA {v('oa_flow'):.0f} cfm -> SF {self.speed:.0f} %, "
-                       f"wheel {self.whl:.0f} %, CC LAT {v('cc_lat'):.1f} -> clg {self.clg:.0f} %, "
+                       f"PH LAT {v('ph_lat'):.1f} -> preheat {self.ph:.0f} %, wheel {self.whl:.0f} %, CC LAT {v('cc_lat'):.1f} -> clg {self.clg:.0f} %, "
                        f"SAT {v('sa_temp'):.1f} -> reheat {self.htg:.0f} %")
 
 

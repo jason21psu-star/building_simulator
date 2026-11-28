@@ -13,14 +13,14 @@ assumptions, marked *(A)*.
 |---|---|
 | Device | 4010021, MAC 21 (5001:21), template `templates/doas.yaml`, type `doas` |
 | ALC controller | 240108 (trainee design) |
-| Water | cooling coil on CHP-1 East riser, reheat coil on HWP-1 East branch |
+| Water | cooling coil on CHP-1 East riser, preheat and reheat coils on HWP-1 East branch |
 | Power | ATS-4 |
 | Supply | **into AHU-1's mixing plenum** (`oa_from: DOAS-1` on AHU-1) |
 | Exhaust | **from AHU-1's building** (`space_of: AHU-1` on DOAS-1) |
 
 ```
-OA ─[OA dmpr NC, ES]─ OA filter ─┬─ WHEEL ─ WHL LAT / FZ ─ CHW (NC) ─ CC LAT ─ HW reheat (NC) ─ SF ─ SAT / RH / SMK ─ duct ── AHU-1 mixing plenum
-EA ─[EA dmpr NC, ES]─ EF ────────┴─ WHEEL ─ EA filter ──────────────────────────────────────────────────── AHU-1's building
+OA ─[OA dmpr NC, ES]─ OA filter ─ HW preheat (NO) ─ PH LAT ─┬─ WHEEL ─ WHL LAT / FZ ─ CHW (NC) ─ CC LAT ─ HW reheat (NC) ─ SF ─ SAT / RH / SMK ─ duct ── AHU-1 mixing plenum
+EA ─[EA dmpr NC, ES]─ EF ────────────────────────────────────┴─ WHEEL ─ EA filter ──────────────────────────────────────────────────── AHU-1's building
 ```
 
 **Equipment *(A)*:**
@@ -28,18 +28,20 @@ EA ─[EA dmpr NC, ES]─ EF ────────┴─ WHEEL ─ EA filter 
 - Enthalpy wheel: 0.75 sensible / 0.70 latent effectiveness at full speed and
   design airflow, 20 rpm on a small drive. Effectiveness falls with speed (1 −
   e^−4N) and rises at lower face velocity.
+- HW preheat −10 → 20 °F at design (16 gpm, 140 °F), fails **open** (spring
+  return), signal wire monitored like AHU-1's preheat.
 - Cooling coil to 52 °F leaving (55 gpm, 44 °F water); HW reheat 52 → 70 °F
   (10 gpm, 140 °F).
 - SF 7.5 HP, EF 5 HP and the wheel motor on ACH580 drives, hardwired like the
   AHU fans.
 
-## Points (35)
+## Points (37)
 
 | Type | Points |
 |---|---|
-| AI (17) | `oa_flow` (airflow station), `whl_lat`, `cc_lat`, `sa_temp`, `sa_rh`, `sa_static`, `ea_temp`, `ea_rh`, `ex_lat` (exhaust leaving the wheel), `oaf_dp`, `eaf_dp`, `whl_dp` (wheel exhaust side), `sf_amps`, `sf_vfd_fb`, `ef_amps`, `ef_vfd_fb`, `whl_amps` |
+| AI (18) | `oa_flow` (airflow station), `ph_lat` (preheat leaving, entering the wheel), `whl_lat`, `cc_lat`, `sa_temp`, `sa_rh`, `sa_static`, `ea_temp`, `ea_rh`, `ex_lat` (exhaust leaving the wheel), `oaf_dp`, `eaf_dp`, `whl_dp` (wheel exhaust side), `sf_amps`, `sf_vfd_fb`, `ef_amps`, `ef_vfd_fb`, `whl_amps` |
 | BI (8) | `oa_dmpr_es`, `ea_dmpr_es` (closed = proven open), `whl_rot` (closed = turning), `frz_stat`, `sa_smoke`, `sf_vfd_flt`, `ef_vfd_flt`, `whl_vfd_flt` |
-| AO (5) | `clg_vlv`, `rh_vlv` (2-10 V), `sf_vfd_spd`, `ef_vfd_spd`, `whl_vfd_spd` (0-10 V) |
+| AO (6) | `ph_vlv` (2-10 V, fails open), `clg_vlv`, `rh_vlv` (2-10 V), `sf_vfd_spd`, `ef_vfd_spd`, `whl_vfd_spd` (0-10 V) |
 | BO (5) | `oa_dmpr`, `ea_dmpr` (2-position, spring closed), `sf_ss`, `ef_ss`, `whl_ss` |
 
 **On AHU-1 for DOAS-1** (station 1, added to its template's points with
@@ -72,9 +74,14 @@ exhaust fan, then the supply fan.
   0 °F outdoors with a humid building).
 - Effectiveness then falls and the exhaust-side dP (`whl_dp`) rises.
 - Slowing or stopping the wheel defrosts it, at the cost of recovery.
-- DOAS-1 has **no preheat coil** *(A)*. At −5 °F with no frost control, the
-  wheel leaving air reaches the freezestat in about 7 minutes. Slowing the
-  wheel lowers it too: plan the sequence (or ask for a preheat section).
+- The **preheat coil** before the wheel is the frost control: holding about
+  10 °F entering the wheel keeps the exhaust leaving it above 20 °F with a
+  72 °F building (at −5 °F outdoors that is about 35 % valve, 65 MBH).
+  Slowing the wheel also defrosts it, but costs recovery: use it as a backup.
+- With the preheat valve **closed** in deep cold, the stagnant water in the
+  coil freezes in about 8 minutes (`phc_frozen`), and at −10 °F the wheel
+  frosts and the freezestat trips within 10 minutes. The coil fails open on
+  loss of power, but a broken signal wire reads 0 V and closes it.
 
 **Pressure:**
 - DOAS-1's exhaust is part of AHU-1's building balance.
@@ -101,8 +108,11 @@ exhaust fan, then the supply fan.
 - Prove the dampers, start the wheel and EF, then the SF 20 s (real time)
   later.
 - SF on OA airflow (4,500 cfm), EF at 90 % of SF speed.
-- Cooling coil to 52 °F leaving, reheat to 70 °F.
-- Slow the wheel when `ex_lat` < 20 °F.
+- HW preheat −10 → 20 °F at design (16 gpm, 140 °F), fails **open** (spring
+  return), signal wire monitored like AHU-1's preheat.
+- Preheat to 10 °F entering the wheel (fans on or off), cooling coil to
+  52 °F leaving, reheat to 70 °F.
+- Slow the wheel as a backup when `ex_lat` still falls below 20 °F.
 - AHU-1's demo opens its DOAS damper.
 
 ## Air units built from sections
@@ -163,8 +173,7 @@ wheel spanning both) is drawn above it. Screenshots:
 
 ## Not modelled
 
-Preheat or frost-control coils on DOAS-1 (they can be added as a `water_coil`
-section before the wheel), wheel purge sector, plate heat exchangers, DX or
+Wheel purge sector, plate heat exchangers, DX or
 electric heat sections, DOAS air straight into zones (it goes to an AHU or to
 one aggregate space), sharing one DOAS between several AHUs. Nothing has been
 tested against a real DOAS or ALC program.

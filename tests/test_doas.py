@@ -32,13 +32,13 @@ def start(m, sf=80.0, ef=72.0, whl=100.0, staged=True, supply=True, exhaust=True
     I["sf_ss"], I["sf_vfd_spd"] = supply, sf
 
 
-def test_points_list_35():
+def test_points_list_37():
     t = yaml.safe_load(open("configs/templates/doas.yaml"))
     m = doas()
-    assert len([c for c in t["commands"] if c["object"].startswith("analog-output")]) == 5
+    assert len([c for c in t["commands"] if c["object"].startswith("analog-output")]) == 6
     assert len([c for c in t["commands"] if c["object"].startswith("binary-output")]) == 5
     w = t["controller"]["writes"]
-    assert len([x for x in w if x["demo_object"].startswith("analog")]) == 17
+    assert len([x for x in w if x["demo_object"].startswith("analog")]) == 18
     assert len([x for x in w if x["demo_object"].startswith("binary")]) == 8
     names = set(m.inputs) | set(m.signals)
     assert all(c["input"] in names for c in t["commands"]) and all(x["signal"] in names for x in w)
@@ -97,19 +97,41 @@ def test_building_pressure_follows_the_fan_balance():
     assert m.signals["building_p"] > 0.1 and m.signals["ea_cfm"] < 0.3 * relief
 
 
-def test_frost_and_freezestat_at_minus_5():
-    m = doas(-5.0, 70.0)
+def test_frost_freezestat_and_frozen_preheat_at_minus_10():
+    m = doas(-10.0, 70.0)
     m.space.wz = 0.0075                                              # humid building
-    start(m)
+    start(m)                                                         # preheat valve left closed
     run(m, 300)
     assert m.signals["whl_frost"] > 5 and m.signals["ex_lat"] < 20.0
-    dp0 = m.signals["whl_dp"]
     run(m, 300)
-    assert m.signals["whl_dp"] > dp0 or not m.signals["frz_stat"]
-    run(m, 600)
-    assert not m.signals["frz_stat"] and m.signals["frz_tripped"]   # no frost control, no preheat: trips
+    assert m.signals["phc_frozen"]                                   # stagnant water in the preheat coil froze
+    assert not m.signals["frz_stat"] and m.signals["frz_tripped"]   # no frost control: the freezestat trips
     assert m.signals["sf_freq"] < 5 and m.signals["ef_freq"] < 5    # the chain stops SF and EF ...
     assert m.signals["whl_rot"]                                      # ... but not the wheel
+
+
+def test_preheat_prevents_frost_at_minus_5():
+    m = doas(-5.0, 70.0)
+    m.space.wz = 0.0075
+    m.inputs["ph_vlv"] = 70.0                                        # 2-10 V: 70 % of 10 V = 62 % open
+    start(m)
+    run(m, 1200)
+    s = m.signals
+    assert 5.0 < s["ph_lat"] < 25.0 and s["phc_mbh"] > 50.0 and s["phc_gpm"] > 1.0
+    assert s["ex_lat"] > 20.0 and s["whl_frost"] == 0 and s["frz_stat"] and not s["frz_tripped"]
+    assert s["whl_lat"] > s["ph_lat"] + 25.0                         # the wheel still does most of the work
+
+
+def test_preheat_fails_open():
+    m = doas(-5.0, 70.0, faults=("ph_actuator_failed",))
+    start(m)
+    run(m, 600)
+    assert m.signals["ph_vlv_pos"] > 95 and m.signals["ph_lat"] > 15.0
+    m = doas(-5.0, 70.0, faults=("ph_wire_broken",))
+    m.inputs["ph_vlv"] = 20.0
+    start(m)
+    run(m, 600)
+    assert m.signals["ph_vlv_pos"] < 1 and m.signals["ph_lat"] < 0.0  # a broken wire is 0 V: closed
 
 
 def test_forced_frost_then_defrost_by_stopping_the_wheel():
@@ -134,7 +156,7 @@ def test_wheel_faults():
     run(m, 200)
     s = m.signals
     assert not s["whl_rot"] and s["whl_eff_s"] == 0.0 and s["whl_amps"] < ok.signals["whl_amps"] - 0.15
-    assert s["whl_lat"] == pytest.approx(20.0, abs=1.0)
+    assert s["whl_lat"] == pytest.approx(s["ph_lat"], abs=0.5) and s["whl_lat"] < 30.0   # no recovery
     m = doas(faults=("whl_cross_leak",))
     m.space.co2 = 1200.0
     start(m)
@@ -151,6 +173,6 @@ def test_layout_for_the_page():
     import json
     m = doas()
     L = json.loads(m.signals["layout"])
-    assert [s["type"] for s in L["supply"]][:3] == ["damper", "filter", "energy_wheel"]
+    assert [s["type"] for s in L["supply"]][:5] == ["damper", "filter", "water_coil", "station", "energy_wheel"]
     assert [r["type"] for r in L["return"]] == ["exhaust_air", "filter", "fan", "damper"]
     assert not L["mixing"] and L["drives"] == {"whl": "Wheel", "sf": "SF", "ef": "EF"}

@@ -2,15 +2,16 @@
 #  Template: DOAS, 100 % outdoor air with an energy wheel
 #  (docs/AHU_SECTIONS_DESIGN.md section 7; values (A): no DOAS manual)
 # ===========================================================================
-#  OA dmpr (2-pos, ES) - OA filter - WHEEL (supply side) - WHL LAT / freezestat
+#  OA dmpr (2-pos, ES) - OA filter - HW preheat (NO) - PH LAT
+#    - WHEEL (supply side) - WHL LAT / freezestat
 #    - CHW coil (NC) - CC LAT - HW reheat (NC) - SF - SAT / RH / SA smoke - duct
 #  space - EA filter - WHEEL (exhaust side) - EF - EA dmpr (2-pos, ES) - outdoors
 #
 #  Simulator objects the ALC network outputs write (the "wires" to the unit):
-#    AO 1-5  2-10 V valves and 0-10 V drive speeds, as % of 10 V
+#    AO 1-6  2-10 V valves and 0-10 V drive speeds, as % of 10 V
 #    BO 1-5  damper open commands and start/stop relays
 #  Values the simulator writes into the ALC controller (by object name):
-#    17 AI and 8 BI.  Contacts: True = closed = NORMAL for safeties; end switches
+#    18 AI and 8 BI.  Contacts: True = closed = NORMAL for safeties; end switches
 #    closed = proven open; rotation sensor closed = turning; RO3 closed = healthy.
 #  Safety chain (freezestat after the wheel, SA smoke) in series into the SF and
 #  EF drives' safeties input; the end switches are NOT in it (program the
@@ -22,7 +23,7 @@
 # ===========================================================================
 
 model_name: DOAS (simulated)
-description: DOAS, 100 % OA, energy wheel
+description: DOAS, 100 % OA, HW preheat, energy wheel
 
 equipment:
   type: doas
@@ -39,6 +40,7 @@ commands:
   - { object: "analog-output,3", name: sf_vfd_spd, input: sf_vfd_spd, units: percent, description: "Supply fan VFD speed (0-10 V), % of 10 V" }
   - { object: "analog-output,4", name: ef_vfd_spd, input: ef_vfd_spd, units: percent, description: "Exhaust fan VFD speed (0-10 V), % of 10 V" }
   - { object: "analog-output,5", name: whl_vfd_spd, input: whl_vfd_spd, units: percent, description: "Energy wheel VFD speed (0-10 V), % of 10 V" }
+  - { object: "analog-output,6", name: ph_vlv, input: ph_vlv, units: percent, description: "Preheat valve (2-10 V, fails OPEN), % of 10 V" }
   - { object: "binary-output,1", name: oa_dmpr, input: oa_dmpr, description: "OA damper open (2-position, spring closed)", active_text: ON, inactive_text: "OFF" }
   - { object: "binary-output,2", name: ea_dmpr, input: ea_dmpr, description: "EA damper open (2-position, spring closed)", active_text: ON, inactive_text: "OFF" }
   - { object: "binary-output,3", name: sf_ss, input: sf_ss, description: "Supply fan start/stop", active_text: ON, inactive_text: "OFF" }
@@ -66,6 +68,7 @@ controller:
     - { signal: ef_amps, object_name: "ef_amps", demo_object: "analog-input,15", deadband: 0.1, heartbeat: 30 }
     - { signal: ef_vfd_fb, object_name: "ef_vfd_fb", demo_object: "analog-input,16", deadband: 0.5, heartbeat: 30 }
     - { signal: whl_amps, object_name: "whl_amps", demo_object: "analog-input,17", deadband: 0.05, heartbeat: 30 }
+    - { signal: ph_lat, object_name: "ph_lat", demo_object: "analog-input,18", deadband: 0.1, heartbeat: 30 }
     - { signal: oa_dmpr_es, object_name: "oa_dmpr_es", demo_object: "binary-input,1", heartbeat: 30 }
     - { signal: ea_dmpr_es, object_name: "ea_dmpr_es", demo_object: "binary-input,2", heartbeat: 30 }
     - { signal: whl_rot, object_name: "whl_rot", demo_object: "binary-input,3", heartbeat: 30 }
@@ -97,12 +100,15 @@ monitor:
   - { object: "analog-value,118", name: "ZONE TEMP", signal: zone_temp }
   - { object: "analog-value,119", name: "ZONE RH", signal: zone_rh }
   - { object: "analog-value,120", name: "OA TEMP IN USE", signal: oat }
+  - { object: "analog-value,121", name: "PH VALVE POS", signal: ph_vlv_pos }
+  - { object: "analog-value,122", name: "PREHEAT MBH", signal: phc_mbh }
   - { object: "binary-value,101", name: "SAFETY CHAIN OK", signal: safety_chain_ok }
   - { object: "binary-value,102", name: "FREEZESTAT TRIPPED", signal: frz_tripped }
   - { object: "binary-value,103", name: "WHEEL TURNING", signal: whl_rot }
   - { object: "binary-value,104", name: "SCHEDULE OCCUPIED", signal: occupied }
   - { object: "binary-value,105", name: "CC COIL FROZEN", signal: clg_frozen }
   - { object: "binary-value,106", name: "RH COIL FROZEN", signal: rhc_frozen }
+  - { object: "binary-value,107", name: "PH COIL FROZEN", signal: phc_frozen }
 
 # --- Demo mode only: a simple stand-in for the trainee's DOAS program --------
 demo:
