@@ -223,6 +223,9 @@ def build_meta(spec: Dict[str, Any]) -> Dict[str, Any]:
 
 class AirUnit(EquipmentModel):
     TYPE = "ahu"
+    # overview page values (docs/NAVIGATION_DESIGN.md section 4): (signal, label, units, digits)
+    KEY = (("sa_temp", "SAT", "°F", 1), ("sa_static", "static", "in.", 2), ("supply_cfm", "", "cfm", 0),
+           ("occupied", "", "occupied|unoccupied", 0))
     DESCRIPTION = "Air unit built from sections"
     MAX_SUBSTEP = 0.25
     WEATHER_PARAMS = {"oat": "oa_temp_actual", "oa_w": "oa_w_actual"}
@@ -695,4 +698,6 @@ class Doas(AirUnit):
     """DOAS-1: 100 % outdoor air with an energy wheel (docs/AHU_SECTIONS_DESIGN.md, section 7)."""
 
     TYPE = "doas"
+    KEY = (("sa_temp", "SAT", "°F", 1), ("supply_cfm", "", "cfm", 0), ("whl_rpm", "wheel", "rpm", 0),
+           ("ph_lat", "PH LAT", "°F", 1))
     SPEC = DOAS

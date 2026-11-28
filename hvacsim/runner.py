@@ -21,7 +21,7 @@ import time
 from collections import deque
 from typing import Any, Dict, List, Optional
 
-from . import bacnet_io, connections
+from . import bacnet_io, connections, navigation
 from .config import load_host_config
 from .models import MODELS
 
@@ -179,8 +179,10 @@ class Host:
             bacnet_io.make_virtual_network(DEMO_LAN)
         self.router = bacnet_io.build_router(h, self.vlan_name, DEMO_LAN if demo else None)
         self.units: List[Any] = [self._make_unit(inst) for inst in cfg["instances"]]
+        config_order = {u.name: i for i, u in enumerate(self.units)}
         self.weather = self._link_weather(h.get("weather"))
         connections.link_all(self.units, self.unit)     # water, air (docs/AHU_SECTIONS_DESIGN.md section 5)
+        self.nav = navigation.Navigation(self.units, cfg.get("navigation"), config_order)   # page order, systems
         self.gen = self._link_gen()
         self.modbus = self._make_modbus()
         self._step_errors = set()
@@ -376,6 +378,23 @@ class Host:
         if self.demo:
             bacnet_io.release_virtual_network(DEMO_LAN)
 
+    def overview(self) -> Dict[str, Any]:
+        """Every unit's status and key values in one response (docs/NAVIGATION_DESIGN.md section 4)."""
+        units = []
+        for n in self.nav.order:
+            u = self.unit(n)
+            m = u.model
+            spec = getattr(u, "_key_spec", None)
+            if spec is None:
+                spec = u._key_spec = navigation.key_spec(m, u.cfg)
+            units.append({**u.summary(), **self.nav.info(n), "description": m.DESCRIPTION,
+                          "key": navigation.key_values(m, spec),
+                          "faults": [f.label for f in m.FAULTS if m.faults[f.name].active],
+                          "link_problems": _link_problems(u)})
+        h = self.host_state()
+        h.pop("units"), h.pop("demo_controllers")
+        return {"host": {**h, "sim_time": round(self.sim_time, 1)}, "units": units}
+
     def host_state(self) -> Dict[str, Any]:
         h = self.cfg["host"]
         return {
@@ -390,9 +409,23 @@ class Host:
             "weather": self.weather.name if self.weather else None,
             "utility_ok": self.utility_ok,
             "restore_in": round(self.restore_at - self.sim_time) if self.restore_at is not None else None,
-            "units": [u.summary() for u in self.units],
+            "units": [{**self.unit(n).summary(), **self.nav.info(n)} for n in self.nav.order],
+            "systems": self.nav.systems,
             "demo_controllers": [m.snapshot() for m in self.mocks],
         }
+
+
+def _link_problems(u) -> List[str]:
+    """Controller link trouble for the overview: failing writes, per controller."""
+    links = [u.link] if hasattr(u, "link") else list(getattr(u, "links", {}).values())
+    out = []
+    for link in links:
+        snap = link.snapshot()
+        pts = snap["points"]
+        bad = [p for p in pts if p["ok"] is False]
+        if bad:
+            out.append(f"controller {snap['device_instance']}: {len(bad)} of {len(pts)} writes failing")
+    return out
 
 
 def apply_overrides(cfg: Dict[str, Any], args: argparse.Namespace) -> Dict[str, Any]:

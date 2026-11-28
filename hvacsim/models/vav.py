@@ -37,6 +37,7 @@ BUTTON_PULSE_S = 3.0          # real seconds the override contact stays closed
 
 class VavReheat(EquipmentModel):
     TYPE = "vav_rh"
+    KEY = (("zone_temp_actual", "zone", "°F", 1), ("airflow_actual", "", "cfm", 0), ("reheat_mbh", "reheat", "MBH", 1))
     DESCRIPTION = "Single-duct VAV, hot water reheat, no fan"
     MAX_SUBSTEP = 0.5
 

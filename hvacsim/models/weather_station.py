@@ -19,6 +19,7 @@ from .base import EquipmentModel, FaultDef, ParamInfo, SignalDef
 
 class WeatherStation(EquipmentModel):
     TYPE = "weather_station"
+    KEY = (("oa_temp_actual", "OAT", "°F", 1), ("oa_rh_actual", "", "% RH", 0))
     DESCRIPTION = "Weather station (OA temperature / humidity)"
     MAX_SUBSTEP = 1.0
 

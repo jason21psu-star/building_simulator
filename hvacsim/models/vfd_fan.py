@@ -47,6 +47,8 @@ class VfdFan(EquipmentModel):
     """Standalone drive + motor + fan.  The drive make/model comes from params["drive_model"]."""
 
     TYPE = "vfd_fan"
+    KEY = (("output_freq", "", "Hz", 1), ("motor_current", "", "A", 1), ("output_current", "", "A", 1),  # ACH580 / Z1000
+           ("running", "", "running|stopped", 0), ("fault_active", "", "FAULTED|", 0))
     DESCRIPTION = "VFD with direct-drive plenum fan (ACH580, Z1000, ...)"
     MAX_SUBSTEP = 0.2
     CONDITIONS = ["fan_load_pu", "line_voltage", "ambient_temp"]

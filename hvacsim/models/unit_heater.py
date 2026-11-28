@@ -49,6 +49,8 @@ def _approach(value: float, target: float, h: float, tau: float) -> float:
 
 class HotWaterUnitHeater(EquipmentModel):
     TYPE = "hw_unit_heater"
+    KEY = (("space_temp_actual", "space", "°F", 1), ("fan_running", "", "fan on|fan off", 0),
+           ("heat_output", "", "Btu/h", 0))
     DESCRIPTION = "Hot water unit heater, 2-position valve, aquastat fan interlock"
 
     DEFAULTS = {

@@ -1,0 +1,28 @@
+# ===========================================================================
+#  Simulator page navigation (docs/NAVIGATION_DESIGN.md)
+# ===========================================================================
+#  Categories in display order.  A unit is in the first category that lists
+#  its name under `units`, else the first that lists its equipment type, else
+#  "Other" at the end.  Within a category: the names under `units` first, in
+#  that order, then the rest in host config file order.
+#
+#  Systems (the top row of tabs):
+#    - every air handler, plant, weather station ... is its own system
+#    - VAV boxes (served_by) are in their air handler's system
+#    - `group: <name>`: two or more standalone units of the category share one
+#      system of that name
+#    - `system: <unit or name>` on an instance overrides all of this
+#
+#  A host config names another file with  web: { navigation: <file> }
+#  (relative to the host config).
+# ===========================================================================
+
+categories:
+  - { name: Site,    types: [weather_station, gen_plant] }
+  - { name: Plants,  types: [chw_plant, hw_plant] }
+  - { name: Air,     types: [ahu_vav_econ, ahu, doas] }
+  - { name: Zones,   types: [vav_rh], group: Zones }
+  - { name: Heating, types: [hw_unit_heater], group: Unit heaters }
+  - { name: Drives,  types: [vfd_fan], group: Drives }
+  # example: show a lab unit heater with the air units
+  # - { name: Air, types: [ahu_vav_econ, ahu, doas], units: [UH-1-SIM] }

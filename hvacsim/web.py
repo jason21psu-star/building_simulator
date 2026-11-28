@@ -37,6 +37,18 @@ async def start_web(host, bind: str, port: int) -> web.AppRunner:
     async def host_state(_req):
         return web.json_response(host.host_state())
 
+    @routes.get("/api/overview")
+    async def overview(_req):
+        return web.json_response(host.overview())
+
+    @routes.post("/api/faults/clear_all")
+    async def clear_all(_req):
+        for u in host.units:
+            if any(f.active for f in u.model.faults.values()):
+                u.model.clear_faults()
+                u.event("all faults cleared (overview)")
+        return web.json_response({"ok": True})
+
     @routes.get("/api/state")
     async def state(req):
         return web.json_response({"host": host.host_state(), **unit_of(req).state()})

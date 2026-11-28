@@ -78,6 +78,7 @@ class FaultState:
 class EquipmentModel:
     TYPE: str = ""
     DESCRIPTION: str = ""
+    KEY: tuple = ()                  # overview page values: (signal, label, units, digits) (docs/NAVIGATION_DESIGN.md)
     DEFAULTS: Dict[str, Any] = {}
     INPUTS: List[SignalDef] = []
     SIGNALS: List[SignalDef] = []

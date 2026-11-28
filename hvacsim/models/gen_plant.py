@@ -150,6 +150,8 @@ class MasterUnit:
 
 class GenPlant(EquipmentModel):
     TYPE = "gen_plant"
+    KEY = (("utility_ok", "", "utility OK|UTILITY FAILED", 0), ("sets_online", "", "sets online", 0),
+           ("site_kw", "", "kW", 0))
     DESCRIPTION = "Natural gas generator plant: paralleled gensets (Modbus TCP), ATSs, load shedding"
     MAX_SUBSTEP = 0.1
 

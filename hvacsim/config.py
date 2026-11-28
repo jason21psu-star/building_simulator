@@ -76,6 +76,8 @@ def load_host_config(path: str) -> Dict[str, Any]:
             expanded.append(inst)
     cfg["instances"] = [resolve_instance(inst, path_obj.parent, i) for i, inst in enumerate(expanded)]
     validate(cfg)
+    from . import navigation
+    cfg["navigation"] = navigation.load(cfg, path_obj.parent)     # page tab order (docs/NAVIGATION_DESIGN.md)
     return cfg
 
 

@@ -122,6 +122,7 @@ def _rows(layout: Dict[str, Any], group: str) -> List[Dict[str, Any]]:
 
 class ChwPlant(EquipmentModel):
     TYPE = "chw_plant"
+    KEY = (("schws_actual", "CHWS", "°F", 1), ("building_tons", "", "tons", 0), ("plant_dp", "dP", "psi", 1))
     DESCRIPTION = "Chilled water plant: VSD chillers, towers, headered pumps, TES decoupler"
     MAX_SUBSTEP = 0.5
 
