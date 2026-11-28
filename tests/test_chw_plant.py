@@ -430,3 +430,25 @@ async def _demo():
     finally:
         task.cancel()
         host.close()
+
+
+def test_io_device_model_names():
+    """plant.io_model_name names every I/O device; an io_devices entry's model_name overrides one."""
+    asyncio.run(_io_names())
+
+
+async def _io_names():
+    cfg = load_host_config("configs/station-1.yaml")
+    chp = next(i for i in cfg["instances"] if i["name"] == "CHP-1")
+    assert chp["plant"]["io_model_name"] == "Plant I/O (simulated field wiring)"        # from the template
+    chp["plant"]["io_model_name"] = "CHW plant field I/O"
+    chp["plant"]["io_devices"][241002]["model_name"] = "Secondary pump I/O"
+    cfg["instances"] = [i for i in cfg["instances"] if i["name"] in ("WX-1", "CHP-1")]
+    host = Host(cfg, demo=True, demo_controllers=False)
+    try:
+        names = {f.device_instance: str(f.app.device_object.modelName) for f in host.unit("CHP-1").facets
+                 if f.kind == "io"}
+        assert names == {4010041: "CHW plant field I/O", 4010042: "Secondary pump I/O",
+                         4010043: "CHW plant field I/O", 4010044: "CHW plant field I/O"}
+    finally:
+        host.close()

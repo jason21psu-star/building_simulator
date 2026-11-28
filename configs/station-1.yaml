@@ -153,6 +153,9 @@ instances:
       cooling_towers: chw_plant/cooling_towers.csv
       tanks: chw_plant/tanks.csv
       branches: chw_plant/chw_branches.csv          # risers + remote DP sensor controllers
+      # io_model_name: CHW plant field I/O          # BACnet model name of these I/O devices (template default:
+                                                    #   "Plant I/O (simulated field wiring)"); one device:
+                                                    #   241001: { device_instance: 4010041, mac: 41, model_name: ... }
       io_devices:                                   # simulator I/O device per ALC plant controller
         241001: { device_instance: 4010041, mac: 41 }   # CHW plant: chillers, primary pumps, valves
         241002: { device_instance: 4010042, mac: 42 }   # secondary pumps

@@ -31,6 +31,9 @@ equipment:
     occ_end: 18.0
 
 plant:
+  # BACnet model name of the plant's I/O devices (the ALC display name is built from it).
+  # One device can differ: model_name on its io_devices entry in the host config.
+  io_model_name: Plant I/O (simulated field wiring)
   modbus:
     port: 502                      # Modbus TCP on the host IP (unit IDs: generators 1-4, master 5)
     # bind: 192.168.0.79           # default: the host address

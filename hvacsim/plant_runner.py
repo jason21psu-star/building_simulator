@@ -24,6 +24,10 @@ from .models import MODELS
 log = logging.getLogger("hvacsim")
 
 
+# model name of the plant I/O devices when the config sets none (plant.io_model_name)
+IO_MODEL_NAME = "Plant I/O (simulated field wiring)"
+
+
 @dataclass
 class Facet:
     """One BACnet device of the plant."""
@@ -81,7 +85,8 @@ class PlantSim:
                                  f"(device_instance / mac of its simulator I/O device)")
             d = io_cfg[ctl]
             node = {"name": f"{self.name}-IO-{ctl}", "device_instance": int(d["device_instance"]), "mac": int(d["mac"]),
-                    "model_name": "Plant I/O (simulated field wiring)",
+                    # BACnet model name: the io_devices entry's model_name, else plant.io_model_name
+                    "model_name": str(d.get("model_name") or plant_cfg.get("io_model_name") or IO_MODEL_NAME),
                     "description": f"{self.name} hardwired I/O for ALC controller {ctl}"}
             app = bacnet_io.build_node(node, host.vlan_name, net)
             cmds = []

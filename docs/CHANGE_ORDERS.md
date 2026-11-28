@@ -130,6 +130,26 @@ Nothing here changes a BACnet object; restart the host to apply.
 
 ---
 
+## BACnet model names of the simulated devices
+
+The model name is what the ALC system shows when it discovers a device
+(display name = model name + device instance - MAC). Restart the host to
+apply, then rediscover the device in ALC.
+
+- **A unit** (unit heater, drive, AHU, DOAS, VAV, weather station, a plant's
+  main device): `model_name:` near the top of its template in
+  `configs/templates/`, or `model_name:` on one instance in the host config.
+- **Plant I/O devices** (the "field wiring" devices of CHP-1, HWP-1 and
+  GEN-PLANT-1): `plant.io_model_name` in the plant template
+  (`chw_plant.yaml`, `hw_plant.yaml`, `gen_plant.yaml`), or in the
+  instance's `plant:` section in the host config for one plant. One device:
+  `model_name` on its `io_devices` entry,
+  `241002: { device_instance: 4010042, mac: 42, model_name: Secondary pump I/O }`.
+- **Chillers** keep their vendor's name (`DEVICE_MODEL_NAME` in the chiller's
+  code); boilers show their model's display name with " (simulated)".
+
+---
+
 ## Re-addressing a controller
 
 The trainee picks each controller's device ID. Change

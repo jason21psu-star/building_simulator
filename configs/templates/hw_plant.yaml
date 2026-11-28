@@ -48,6 +48,9 @@ equipment:
     boiler: {}                     # vendor settings, per model: {lochinvar_crest: {bas_timer_s: 60}, aerco_bmk: {bas_timeout_s: 120}}
 
 plant:
+  # BACnet model name of the plant's I/O devices (the ALC display name is built from it).
+  # One device can differ: model_name on its io_devices entry in the host config.
+  io_model_name: Plant I/O (simulated field wiring)
   # which ALC controller gets each plant sensor (defaults shown)
   header_sensors:
     242001: [utility_power, louver_open, gas_press_ok, boiler_estop, boiler_rm_temp]

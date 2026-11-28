@@ -32,6 +32,9 @@ equipment:
     initial_tank_charge: 80.0
 
 plant:
+  # BACnet model name of the plant's I/O devices (the ALC display name is built from it).
+  # One device can differ: model_name on its io_devices entry in the host config.
+  io_model_name: Plant I/O (simulated field wiring)
   # which ALC controller gets each plant header sensor (defaults shown)
   header_sensors:
     241001: [pchws_temp, pchwr_temp, pchw_flow, cws_temp, cwr_temp, utility_power]
