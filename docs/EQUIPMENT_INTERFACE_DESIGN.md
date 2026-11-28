@@ -196,6 +196,8 @@ uses a plant sensor instead). Every write role must exist.
 | `CMD_RANGES` / `cmd_range(key, cfg)` | what the BAS may write to a command object: (min, max) or a set of allowed values. BACnet refuses others with `value-out-of-range`, Modbus with exception 03 (added for the AERCO) |
 | `objects_for(cfg)` | the integration list for one CSV row, when a setting changes its units (the AERCO's BAS Temp Format) |
 | Modbus encodings | 7th `OBJECTS` element: a scale, `"float32"` or `"u32"` (32-bit counter, high word first) |
+| `NATIVE_MODBUS` (gensets) | the control's own Modbus port, no gateway: offline means no response, and its `modbus_pdu()` answers requests with its own limits and exception codes (the Cat EMCP 4.4) |
+| `CONTIGUOUS_BLOCK`, `RESET_NEEDS_STOP` (gensets) | conformance flags: a gateway image with no holes; fault reset only in the control's stop position |
 
 ### Instructor faults
 
@@ -433,7 +435,7 @@ Common choices for a building like this:
 | Chiller | Carrier AquaEdge 19DV (PIC 6) | BACnet | PIC 6 controls and BACnet points manual |
 | Boiler | **AERCO Benchmark** (BMK Edge) — built, [BOILER_AERCO_BMK.md](BOILER_AERCO_BMK.md) | BACnet or Modbus | Edge controller manual (Modbus/BACnet points, fault messages, sequence) |
 | Boiler | Cleaver-Brooks ClearFire-CE (Falcon control) | Modbus | Falcon Modbus map, ClearFire manual |
-| Generator | **Caterpillar G3512 / EMCP 4.4** | Modbus (RTU, behind a gateway shown as TCP) | EMCP 4.4 Modbus data link manual, event code list |
+| Generator | **Caterpillar G3512 / EMCP 4.4** — built, [GENSET_CAT_EMCP4.md](GENSET_CAT_EMCP4.md) (native Modbus TCP) | Modbus (RTU, behind a gateway shown as TCP) | EMCP 4.4 Modbus data link manual, event code list |
 | Generator | Kohler KG series / Decision-Maker 6000 | Modbus | DEC 6000 Modbus register list |
 
 **Lochinvar Crest:** its manuals are still needed. Its sequence values and

@@ -364,6 +364,15 @@ design flow (10 MBH per gpm).
 `GEN-PLANT-1` is four 1,000 kW natural gas generator sets paralleled N+1, a
 paralleling master and four ATSs (`configs/gen_plant/*.csv`).
 
+**Caterpillar option.** `configs/gen_plant/generators_cat.csv` makes all four
+sets Caterpillar G3512s with the EMCP 4.4 on its native Modbus TCP port
+([docs/GENSET_CAT_EMCP4.md](docs/GENSET_CAT_EMCP4.md)): registers at 40000 +
+the guide's address (Engine rpm 40203), J1939 scaling and SPN / FMI events,
+Engine Control Switch (40302), Remote Initiate (41055), Emergency Stop (41056),
+Reset Event by SPN / FMI (41048), up to 125 registers per read, the EMCP's own
+exception codes, no response when offline. Point `generators:` at it in
+`station-1.yaml`.
+
 **Modbus TCP.** The simulator listens on the host address, port 502
 (`plant.modbus.port`), like a Modbus TCP gateway in front of the
 PowerCommand 3.3 RS-485 ports:
@@ -452,7 +461,7 @@ The `model` column in the plant CSV picks the vendor, row by row:
 |---|---|---|
 | Chilled water | `chillers.csv` | `york_yk`, `trane_cvhe`, `trane_cvhe_modbus` |
 | Hot water | `boilers.csv` | `lochinvar_crest`, `lochinvar_crest_modbus`, `aerco_bmk`, `aerco_bmk_modbus` |
-| Generator | `generators.csv` | `cummins_pcc33` |
+| Generator | `generators.csv` | `cummins_pcc33`, `cat_emcp44` |
 
 **What a swap changes:**
 - the equipment's controller: its sequence, panel keys, status texts and
@@ -508,7 +517,7 @@ hvacsim/
   models/hw_plant.py     Hot water plant (boilers, primary/secondary, decoupler, branches)
   models/components/boilers/     Boiler interface, shared HX core, lochinvar_crest.py (Crest), aerco_bmk.py (AERCO Benchmark, Edge)
   models/gen_plant.py    Generator plant: paralleling master, ATSs, bus, load shedding, power to instances
-  models/components/gensets/     Genset interface, shared engine core, cummins_pcc33.py (PowerCommand 3.3 registers)
+  models/components/gensets/     Genset interface, shared engine core, cummins_pcc33.py (PowerCommand 3.3), cat_emcp44.py (EMCP 4.4)
   modbus_tcp.py          Modbus TCP server (gateway with unit IDs) and client
   plant_runner.py        A plant = several BACnet devices (chillers / boilers + I/O devices) on one model
   models/components/airside.py  Actuators, valves, dampers, water coils, steam humidifier

@@ -1,0 +1,5 @@
+tag,unit_id,model,kw_rating,volts,start_priority,description
+GEN-1,1,cat_emcp44,1000,480,1,Caterpillar G3512 natural gas genset (EMCP 4.4)
+GEN-2,2,cat_emcp44,1000,480,2,Caterpillar G3512 natural gas genset (EMCP 4.4)
+GEN-3,3,cat_emcp44,1000,480,3,Caterpillar G3512 natural gas genset (EMCP 4.4)
+GEN-4,4,cat_emcp44,1000,480,4,Caterpillar G3512 natural gas genset (EMCP 4.4)

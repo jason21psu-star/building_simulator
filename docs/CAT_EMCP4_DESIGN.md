@@ -1,6 +1,21 @@
 # Caterpillar generator set with EMCP 4.4: design (for review)
 
-Status: **for review, nothing built.** This is the second genset behind the
+Status: **built** (user doc: [GENSET_CAT_EMCP4.md](GENSET_CAT_EMCP4.md)).
+All seven questions in section 7 were built with their proposed defaults.
+Changes while building:
+- **SPN / FMI:** the *(A)* generator-protection codes were aligned with the
+  J1939 SPN names: voltage 2440-0 / 2440-1 (not 2448), overcurrent 2448-0,
+  overload 2452-15, breaker failure to close 3545-7; charger AC failure and
+  sync timeout use proprietary SPNs (520192 / 520193, FMI 31).
+- **Alarm Group 3:** bit 9 is high battery voltage in both columns (shutdown in
+  column 1, warning in column 2). Not modelled.
+- **Warnings clear themselves** when their condition goes; shutdowns latch
+  (Present) until Reset Event *(A)*.
+- **No SCADA access:** reads answer exception 03, writes 04 *(A)*.
+- The event log lists the newest event first, and its 14 registers are in the
+  guide's order 13 → 0 from the lowest address *(A)*.
+
+This is the second genset behind the
 genset interface ([EQUIPMENT_INTERFACE_DESIGN.md](EQUIPMENT_INTERFACE_DESIGN.md)),
 next to the Cummins PowerCommand 3.3. It is one new file,
 `components/gensets/cat_emcp44.py`, registered as `cat_emcp44`. It must pass

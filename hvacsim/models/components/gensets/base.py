@@ -53,6 +53,10 @@ class GeneratorSet(GensetCore, VendorEquipment):
     READ_ROLES = READ_ROLES
     PROTOCOL = "modbus_tcp"
     EVENT_CODES: Dict[str, int] = {}         # engine and plant event -> the vendor's fault code
+    NATIVE_MODBUS = False                    # True: the control's own Modbus port (no gateway): offline = no
+    #                                          response, and it handles its requests itself (modbus_pdu)
+    CONTIGUOUS_BLOCK = True                  # every register inside the parametric block reads (a gateway image)
+    RESET_NEEDS_STOP = False                 # fault reset only with the control's switch in its stop position
 
     @classmethod
     def check(cls) -> None:
@@ -71,6 +75,8 @@ class GeneratorSet(GensetCore, VendorEquipment):
     master_call = False
     load_demand_stopped = False
     cb_closed = False
+    load_shed_in = False                     # the paralleling master is shedding load (set by the plant)
+    wall = None                              # the plant's date / time (event time stamps)
 
     def plant_event(self, name: str) -> None:
         raise NotImplementedError

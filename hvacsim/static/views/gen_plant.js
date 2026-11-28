@@ -106,7 +106,7 @@
           <td>${g[p + '.switch']}</td><td class="v">${f0(g[p + '.kw'])} · ${f0(g[p + '.pct'])}%</td>
           <td class="v">${f1(g[p + '.freq'])} · ${f0(g[p + '.volts'])} · ${f0(g[p + '.amps'])}</td>
           <td class="v">${f0(g[p + '.coolant'])}</td><td class="v">${f0(g[p + '.oil'])}</td><td class="v">${f1(g[p + '.battery'])}</td>
-          <td class="v">${f1(g[p + '.hours'])} · ${f0(g[p + '.starts'])}</td><td>${fc ? pill(f0(fc), v.state === 'lockout' ? 'err' : 'warn') : ''}</td>
+          <td class="v">${f1(g[p + '.hours'])} · ${f0(g[p + '.starts'])}</td><td>${fc ? pill(v.fault_label || f0(fc), v.state === 'lockout' ? 'err' : 'warn') : ''}</td>
           <td class="btns">${vpanel(p, v)}</td></tr>`;
       }).join('');
 

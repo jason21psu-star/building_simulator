@@ -381,6 +381,9 @@ def test_genset_generic_faults(model):
         f.clear()
         u.master_call = False
         run_g(u, 5)
+        if cls.RESET_NEEDS_STOP:                     # this control resets only in its stop position
+            assert not u.fault_reset(), g
+            u.panel("off")
         assert u.fault_reset(), g
         assert not u.shutdown, g
     # warnings
@@ -418,8 +421,9 @@ def test_genset_register_map(model):
     addrs = [o[1] for o in cls.OBJECTS]
     assert all(a in regs for a in addrs)
     # the gateway's block reads: no holes inside the parametric block
-    block = [a for a in addrs if a < min(cls.role_register(r) for r in ("remote_start", "fault_reset"))]
-    assert all(a in regs for a in range(min(block), max(block) + 1))
+    if cls.CONTIGUOUS_BLOCK:
+        block = [a for a in addrs if a < min(cls.role_register(r) for r in ("remote_start", "fault_reset"))]
+        assert all(a in regs for a in range(min(block), max(block) + 1))
     # writes through the map
     u2 = genset(model)
     assert u2.modbus_write(cls.role_register("remote_start"), 1)

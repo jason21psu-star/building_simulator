@@ -153,7 +153,7 @@ instances:
   - name: GEN-PLANT-1
     template: templates/gen_plant.yaml
     plant:
-      generators: gen_plant/generators.csv          # tag, unit_id (Modbus), kW rating ...
+      generators: gen_plant/generators.csv          # tag, unit_id (Modbus), kW rating ... (all Cat: generators_cat.csv)
       ats: gen_plant/ats.csv                        # tag, controller_device, priority, shed order ...
       io_devices:
         243001: { device_instance: 4010071, mac: 71 }   # ATS position contacts, transfer inhibits

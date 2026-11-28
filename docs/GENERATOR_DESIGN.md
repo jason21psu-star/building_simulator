@@ -32,6 +32,8 @@ Register numbers, scaling and fault codes below come from these. Values marked
 ```
 
 - **Generators:** 4 × 1,000 kW natural gas generator sets (Cummins C1000N6C *(A)*, 480 V, 60 Hz, PowerCommand 3.3), paralleled N+1.
+  `generators_cat.csv` swaps in Caterpillar G3512 sets with the EMCP 4.4 on
+  its own Modbus TCP port: see [GENSET_CAT_EMCP4.md](GENSET_CAT_EMCP4.md).
   - Three sets carry the full plant (about 2.9 MW); the fourth is redundant.
 - **Transfer to generators:** open transition.
 - **Transfer back to utility:** closed transition (make-before-break, ≤ 100 ms overlap).

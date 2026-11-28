@@ -111,6 +111,17 @@ class GenUnit:
         gs: GeneratorSet = self.g["unit"]
         return not self.plant.fault(f"{self.g['pre']}_{type(gs).fault_key('comm_loss')}")
 
+    @property
+    def GATEWAY(self) -> bool:
+        return not type(self.g["unit"]).NATIVE_MODBUS
+
+    def handle_pdu(self, pdu: bytes):
+        """A genset on its own Modbus port answers with its own limits and exception codes."""
+        gs: GeneratorSet = self.g["unit"]
+        if not gs.NATIVE_MODBUS:
+            return None
+        return gs.modbus_pdu(pdu, self.g["regs"])
+
     def read(self, reg: int) -> Optional[int]:
         return self.g["regs"].get(reg)
 
@@ -418,6 +429,8 @@ class GenPlant(EquipmentModel):
 
         # ---------------- gensets ----------------
         for g in self.gens:
+            g["unit"].load_shed_in = self.shed_level > 0
+            g["unit"].wall = now
             g["unit"].step(h, (p["oat"] - 32.0) * 5.0 / 9.0, self.bus_f if self.bus_live() else None)
 
         # ---------------- breakers: dead-bus closure, synchronizing ----------------

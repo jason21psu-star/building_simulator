@@ -79,6 +79,8 @@ class ModbusTcpServer:
                 if pid != 0:
                     continue
                 resp = self.handle(uid, pdu, peer)
+                if not resp:
+                    continue                          # no response (device offline)
                 writer.write(struct.pack(">HHHB", tid, 0, len(resp) + 1, uid) + resp)
                 await writer.drain()
         except (asyncio.IncompleteReadError, ConnectionError):
@@ -101,8 +103,19 @@ class ModbusTcpServer:
         exc = lambda code, start=-1, count=0, why="", base=40001: (
             self._note(peer, uid, fc, start, count, why or f"exception {code:02X}", base) or bytes([fc | 0x80, code]))
         unit = self.units.get(uid)
+        if unit is not None and not unit.online() and not getattr(unit, "GATEWAY", True):
+            self._note(peer, uid, fc, -1, 0, "no response (device offline)")
+            return b""                                # a device on its own port: silence, the client times out
         if unit is None or not unit.online():
             return exc(GATEWAY_NO_RESPONSE, why="no response (exception 0B)")
+        own = getattr(unit, "handle_pdu", None)
+        if own is not None:
+            res = own(pdu)
+            if res is not None:                       # the device's own limits and exception codes
+                resp, why = res
+                start, count = struct.unpack(">HH", pdu[1:5]) if len(pdu) >= 5 else (-1, 0)
+                self._note(peer, uid, fc, start, count if fc == 3 else (1 if fc == 6 else count), why)
+                return resp
         if fc in (1, 2):                              # read coils (0xxxx) / discrete inputs (1xxxx)
             if len(pdu) < 5:
                 return exc(ILLEGAL_VALUE)
