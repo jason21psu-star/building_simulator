@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import copy
 import datetime as _dt
+import json
 from typing import Any, Dict, List, Optional
 
 from .. import psychro
@@ -42,11 +43,11 @@ AHU_VAV_ECON: Dict[str, Any] = {
         {"type": "filter", "tag": "pf", "dp": "pf_dp", "clean_in": 0.35, "label": "Prefilter differential pressure"},
         {"type": "water_coil", "tag": "ph", "valve": "ph_vlv", "fault_prefix": "ph", "medium": "hw", "fail": "open",
          "wire_fault": True, "gpm": 26.0, "ewt": 140.0, "eat": 35.0, "lat": 50.0, "capacitance": 300.0,
-         "name": "Preheat coil", "label": "Preheat", "group": "Preheat"},
+         "name": "Preheat coil", "label": "Preheat", "group": "Preheat", "short": "PH"},
         {"type": "station", "sensors": [
             {"name": "ma_temp", "kind": "averaging", "label": "Mixed air temp (averaging, after preheat)",
              "offset_fault": "mat_offset", "offset": -4.0, "offset_text": "MAT sensor offset"},
-            {"name": "frz_stat", "kind": "freezestat", "setpoint": 38.0, "stratification": 0.25}]},
+            {"name": "frz_stat", "kind": "freezestat", "setpoint": 38.0, "stratification": 0.25}], "label": "MAT"},
         {"type": "fan_array", "tag": "sf", "fans": 4, "fan_cfm": 8000.0, "drive_model": "ach580"},
         {"type": "water_coil", "tag": "cc", "valve": "clg_vlv", "fault_prefix": "clg", "medium": "chw", "fail": "closed",
          "gpm": 180.0, "ewt": 44.0, "eat": 80.0, "lat": 53.0, "ew": 0.0112, "capacitance": 900.0,
@@ -62,7 +63,7 @@ AHU_VAV_ECON: Dict[str, Any] = {
             {"name": "sa_temp", "kind": "temp", "label": "Supply air temp", "offset_fault": "sat_offset",
              "offset": 4.0, "offset_text": "SAT sensor offset"},
             {"name": "sa_smoke", "kind": "smoke", "label": "SA smoke detector contact (closed = normal)",
-             "alarm_fault": "sa_smoke_alarm", "alarm_text": "Supply air smoke detector in alarm"}]},
+             "alarm_fault": "sa_smoke_alarm", "alarm_text": "Supply air smoke detector in alarm"}], "label": "SAT / RH"},
         {"type": "duct", "tag": "sa", "loss_to_sensor": 1.0, "vav_min_static": 0.75,
          "high_static": {"name": "hi_static", "setpoint": 4.0}, "static_sensor": {"name": "sa_static", "at": 0.75},
          "terminals": "vav"},
@@ -142,6 +143,7 @@ def build_meta(spec: Dict[str, Any]) -> Dict[str, Any]:
         m.sig(name, units, desc)
     m.sig("safety_chain_ok", "", "Safety chain to the drives' safeties input closed", "binary", True)
     m.sig("drives", "", "Drive status (json-like)", "text", "")
+    m.sig("layout", "", "Sections, for the page renderer (json)", "text", "")
     m.fault("device_offline", "AHU simulator offline (no BACnet response)", "Communication")
     drive_actions = [a for a in m.actions if "." in a]
     actions = [a for a in m.actions if "." not in a]
@@ -197,6 +199,16 @@ class AirUnit(EquipmentModel):
         if not hasattr(self, "boxes"):
             self.boxes: List[Any] = []                # simulated VAV boxes in this unit's duct (served_by)
         super().__init__(params, seed)
+        self._layout = json.dumps(self.layout())
+        self.signals["layout"] = self._layout
+
+    def layout(self) -> Dict[str, Any]:
+        """The section list as the page draws it (docs/AHU_SECTIONS_DESIGN.md, section 8)."""
+        contacts = list(self.contacts())
+        return {"supply": [s.page() for s in self.supply], "return": [s.page() for s in self.ret_path],
+                "safety_chain": self.safety_chain, "contacts": contacts,
+                "resets": [a for a in self.ACTIONS if "." not in a],
+                "drives": dict(self.drive_labels), "mixing": self.mix is not None}
 
     # ------------------------------------------------------------------ setup
 
@@ -477,6 +489,8 @@ class AirUnit(EquipmentModel):
         c = self.contacts()
         s["safety_chain_ok"] = bool(all(c[n] for n in self.safety_chain))
         s["sim_clock"] = self.clock().strftime("%a %Y-%m-%d %H:%M")
+        if hasattr(self, "_layout"):
+            s["layout"] = self._layout
 
     def fault_text(self, code) -> str:
         first = next(iter(self.drives.values()), None)

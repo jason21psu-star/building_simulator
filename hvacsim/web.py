@@ -6,6 +6,8 @@ from pathlib import Path
 
 from aiohttp import web
 
+# air units built from sections share one renderer (docs/AHU_SECTIONS_DESIGN.md, section 8)
+VIEW_ALIAS = {"ahu_vav_econ.js": "air_unit.js", "ahu.js": "air_unit.js", "doas.js": "air_unit.js"}
 STATIC = Path(__file__).parent / "static"
 
 
@@ -25,7 +27,8 @@ async def start_web(host, bind: str, port: int) -> web.AppRunner:
 
     @routes.get("/views/{name}")
     async def view(req):
-        path = (STATIC / "views" / req.match_info["name"]).resolve()
+        name = VIEW_ALIAS.get(req.match_info["name"], req.match_info["name"])
+        path = (STATIC / "views" / name).resolve()
         if path.parent != (STATIC / "views").resolve() or not path.is_file():
             raise web.HTTPNotFound()
         return web.FileResponse(path)

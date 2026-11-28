@@ -119,6 +119,10 @@ class Section:
     def action(self, name: str, value: Any = None) -> bool:
         return False
 
+    def page(self) -> Dict[str, Any]:
+        """What the page renderer needs to draw this section (signal names, labels)."""
+        return {"type": self.KIND, "tag": self.tag}
+
     # helpers
     @property
     def p(self) -> Dict[str, Any]:
@@ -312,6 +316,9 @@ class MixingBox(Section):
                     / max(qoa + qra + q_in, 1.0))
         return co2_ra
 
+    def page(self) -> Dict[str, Any]:
+        return {"type": self.KIND, "tag": self.tag}
+
     def publish(self, s: Dict[str, Any]) -> None:
         Qs = self.unit.q_s
         s["return_cfm"] = round(self.q_r, 0)
@@ -361,6 +368,9 @@ class Filter(Section):
     def sensors(self) -> List[Sensor]:
         return [Sensor(self.dp_name, lambda: self.unit._filter_dp(self), noise=0.003, digits=3,
                        reversed_fault=self.reversed_fault)]
+
+    def page(self) -> Dict[str, Any]:
+        return {"type": self.KIND, "tag": self.tag, "label": self.spec.get("short", self.tag.upper()), "dp": self.dp_name}
 
     def publish(self, s: Dict[str, Any]) -> None:
         s[f"{self.dp_name}_actual"] = round(self.unit._filter_dp(self), 3)
@@ -482,6 +492,13 @@ class WaterCoilSection(Section):
         self.lat = t
         return AirState(t, w, a.co2)
 
+    def page(self) -> Dict[str, Any]:
+        t = self.tag
+        return {"type": self.KIND, "tag": t, "label": self.spec.get("short", self.medium.upper()), "name": self.name,
+                "pos": f"{self.valve}_pos", "lat": f"{t}_lat", "lwt": f"{t}_lwt", "gpm": f"{t}_gpm",
+                "frozen": f"{t}_frozen", "load": f"{t}_tons" if self.cooling else f"{t}_mbh",
+                "load_units": "tons" if self.cooling else "MBH"}
+
     def publish(self, s: Dict[str, Any]) -> None:
         c, t = self.coil, self.tag
         s[f"{self.valve}_pos"] = round(100.0 * self.pos, 1)
@@ -547,6 +564,9 @@ class SteamHumidifierSection(Section):
             self.hl_tripped = True
         elif rh_sa < sp - 5.0:
             self.hl_tripped = False
+
+    def page(self) -> Dict[str, Any]:
+        return {"type": self.KIND, "tag": self.tag, "label": self.spec.get("short", "HUM"), "pos": f"{self.valve}_pos"}
 
     def publish(self, s: Dict[str, Any]) -> None:
         s[f"{self.valve}_pos"] = round(100.0 * self.pos, 1)
@@ -663,6 +683,9 @@ class FanArray(_FanBase):
     def heat_kw(self) -> float:
         return sum(max(0.0, self.drives[d].power_kw) for d in self.names)
 
+    def page(self) -> Dict[str, Any]:
+        return {"type": self.KIND, "tag": self.tag, "fans": self.names, "labels": self.labels}
+
     def publish(self, s: Dict[str, Any]) -> None:
         p = self.unit.p
         for d in self.names:
@@ -743,6 +766,9 @@ class Fan(_FanBase):
 
     def heat_kw(self) -> float:
         return max(0.0, self.drive.power_kw)
+
+    def page(self) -> Dict[str, Any]:
+        return {"type": self.KIND, "tag": self.tag, "label": self.labels[self.tag], "flow": self.flow_signal}
 
     def publish(self, s: Dict[str, Any]) -> None:
         if self.flow_signal:
@@ -846,6 +872,11 @@ class Station(Section):
                 out.append(Sensor(n, lambda: psychro.rh_from_w(self.air_in.t, self.air_in.w, pa), noise=0.3,
                                   digits=1, failed_fault=x.get("failed_fault"), hi=100.0))
         return out
+
+    def page(self) -> Dict[str, Any]:
+        temps = [x["name"] for x in self.items if x["kind"] in ("temp", "averaging")]
+        return {"type": self.KIND, "label": self.spec.get("label", " / ".join(n.split("_")[0].upper() for n in temps)),
+                "sensors": [{"name": x["name"], "kind": x["kind"]} for x in self.items]}
 
     def publish(self, s: Dict[str, Any]) -> None:
         s.update(self.contacts())
@@ -981,6 +1012,10 @@ class Duct(Section):
         return [Sensor(self.static_name, lambda: self.p_sp, noise=0.005, digits=3, zero_fault="static_tube_off",
                        lo=-0.05)]
 
+    def page(self) -> Dict[str, Any]:
+        return {"type": self.KIND, "tag": self.tag, "static": self.static_name, "hs": self.hs_name,
+                "reset": self.hs_action}
+
     def publish(self, s: Dict[str, Any]) -> None:
         u = self.unit
         s[self.hs_name] = not self.hs_latched
@@ -1031,6 +1066,9 @@ class Return(Section):
                    drift_fault="ra_rh_drift", hi=100.0),
             Sensor(self.temp, lambda: u._ra()[0], noise_param="sensor_noise", digits=2, offset_fault="rat_offset"),
         ]
+
+    def page(self) -> Dict[str, Any]:
+        return {"type": self.KIND, "temp": self.temp, "rh": self.rh, "co2": self.co2, "smoke": self.smoke}
 
     def publish(self, s: Dict[str, Any]) -> None:
         s[self.smoke] = not self.fault("ra_smoke_alarm")
