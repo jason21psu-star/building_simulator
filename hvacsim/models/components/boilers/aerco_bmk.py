@@ -818,11 +818,33 @@ class AercoBenchmark(Boiler):
                 out.append(f"WARNING {w} {MESSAGE_CODES[w]}")
         return out
 
+    def bms_in_use(self) -> str:
+        """What the Edge is acting on right now (the logic of _demand)."""
+        sig = int(self.av["remote_signal"])
+        if not self.switch_on:
+            return "disabled at the Edge (Enable key)"
+        if self.bas_disabled:
+            return "BAS disabled (Remote Disable Code 85)"
+        if self.bas_lost:
+            if int(self.av["failsafe_mode"]) == 1:
+                return f"BAS TIMEOUT → failsafe setpoint {self.failsafe_sp:.0f} °F"
+            return f"BAS TIMEOUT → off (fault {39 if self.op_mode == 2 else 40})"
+        if self.bas_mode and sig != 3:
+            return (f"no remote signal: Remote Signal is {REMOTE_SIGNALS.get(sig, sig)}, BAS needed "
+                    f"(fault {39 if self.op_mode == 2 else 40})")
+        if self.op_mode == 2:
+            cmd = self.av["direct_drive"]
+            if cmd > 100.0:
+                return f"BAS valve {cmd:.0f} % out of range (fault 39)"
+            return f"valve from the BAS: Net Direct Drive {cmd:.0f} %"
+        if self.op_mode == 1:
+            return f"setpoint from the BAS: Net Remote Setpt {self._f('remote_sp'):.0f} °F"
+        return f"own setpoint {self._f('sh_sp'):.0f} °F (BAS commands ignored)"
+
     def view_fields(self) -> List[tuple]:
         mode = OP_MODES.get(self.op_mode, str(self.op_mode))
         sig = REMOTE_SIGNALS.get(int(self.av["remote_signal"]), "?")
-        bas = f"{mode} / {sig}" + (" · TIMEOUT" if self.bas_lost else "") + (" · BAS disabled" if self.bas_disabled else "")
-        return [("Edge", bas), ("Valve", f"{self.valve:.0f} % (in {self.valve_in:.0f} %)"),
+        return [("Edge", self.bms_in_use()), ("Mode", f"{mode} / remote signal {sig}"), ("Valve", f"{self.valve:.0f} % (in {self.valve_in:.0f} %)"),
                 ("Flame", f"{self.flame_signal:.0f} %"), ("Exhaust", f"{self.exhaust_reading():.0f} °F"),
                 ("Eff.", f"{100.0 * self.eff:.1f} %"), ("Hours · cycles", f"{self.run_hours:.1f} · {self.cycles}")]
 

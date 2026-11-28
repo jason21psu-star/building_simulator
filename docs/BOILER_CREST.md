@@ -121,6 +121,15 @@ fire. The manual gives no code for this. The display shows "Flow switch open"
 
 ## Display (web page)
 
+- **BMS line:** what the boiler is acting on right now, from its setup, the
+  Configuration bits and the BAS timer together, for example:
+  - `BAS active · config 0 → enable: hardwired (open), bit 0 off · rate: none, bit 2 off`
+    (the BAS wrote BV0 and AV2 but not AV0: both are ignored, status 11);
+  - `BAS active · config 5 → enable: BAS (on) · rate: BAS 60 %`;
+  - `BAS LAPSED → own controls: enable hardwired (open), local setpoint 180 °F`.
+- **Set up for:** the boiler's own setup, which BACnet writes don't change:
+  the demand configuration and BMS type, for example
+  `BAS enable + BMS rate (enable_bms / rate)`.
 - **Keys:** **Power** (off = status 10, blocking 8) and **Reset** (clears a
   lockout once its cause has gone).
 - **Settings:**

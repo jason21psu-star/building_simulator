@@ -812,10 +812,44 @@ class CrestBoiler(Boiler):
             out.append(f"LOCKOUT {self.lockout} {LOCKOUT_CODES.get(self.lockout, '')}")
         return out
 
+    def bms_in_use(self) -> str:
+        """What the boiler is acting on right now: its setup (demand config, BMS type), the
+        configuration bits the BAS wrote and the BAS timer, together (the logic of _demand)."""
+        cfg, kind = self.demand_config, self.bms_type
+        hw = f"hardwired ({'closed' if self.hw_enable else 'open'})"
+        if not self.display_on:
+            return "switched off at the display"
+        if not self.bas_active:
+            return f"BAS LAPSED → own controls: enable {hw}, local setpoint {self.local_sp:.0f} °F"
+        head = f"BAS active · config {int(self.config)} → "
+        if cfg == "bms":
+            enable = "by the BMS signal"
+        elif self._config_bit(0):
+            enable = f"BAS ({'on' if (int(self.coils) & 1) or self.enable_bv else 'off'})"
+        else:
+            enable = f"{hw}, bit 0 off"
+        if cfg == "enable":
+            signal = f"local setpoint {self.local_sp:.0f} °F (BMS inactive)"
+        elif self._config_bit(2) and kind == "rate":
+            signal = f"BAS {self.rate_cmd:.0f} %"
+        elif self._config_bit(2):
+            volts = self.rate_cmd / 10.0
+            sp = self.bms_t_low_f + (volts - 2.0) * (self.bms_t_high_f - self.bms_t_low_f) / 8.0
+            signal = f"BAS {self.rate_cmd:.0f} % = {volts:.1f} V" + (" (below 2 V: no call)" if volts < 2.0
+                                                                     else f" = {sp:.0f} °F")
+        else:
+            signal = "none, bit 2 off"
+        return f"{head}enable: {enable} · {kind}: {signal}"
+
+    def bms_setup(self) -> str:
+        """The boiler's own setup: what it accepts from a BMS (display settings, not BACnet)."""
+        kind = "BMS rate" if self.bms_type == "rate" else "BMS setpoint"
+        what = {"enable_bms": f"BAS enable + {kind}", "enable": "BAS enable, local setpoint",
+                "bms": f"{kind} only (the signal enables it)"}[self.demand_config]
+        return f"{what} ({self.demand_config} / {self.bms_type})"
+
     def view_fields(self) -> List[tuple]:
-        bas = (f"BAS {'active' if self.bas_active else 'LAPSED'} · config {int(self.config)}"
-               f" · {self.demand_config} / {self.bms_type}")
-        return [("BMS", bas), ("Flame", f"{self.flame_signal:.1f} µA"), ("Flue", f"{self.flue:.0f} °F"),
+        return [("BMS", self.bms_in_use()), ("Set up for", self.bms_setup()), ("Flame", f"{self.flame_signal:.1f} µA"), ("Flue", f"{self.flue:.0f} °F"),
                 ("Eff.", f"{100.0 * self.eff:.1f} %"), ("Hours · cycles", f"{self.run_hours:.1f} · {self.cycles}")]
 
 

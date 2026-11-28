@@ -490,3 +490,26 @@ async def _demo():
     finally:
         task.cancel()
         host.close()
+
+
+def test_bms_field_says_what_the_crest_is_using():
+    """The page's BMS line follows the configuration bits and the BAS timer; 'Set up for' is the display setup."""
+    b = crest()
+    fields = lambda: dict(b.view_fields())
+    assert fields()["Set up for"] == "BAS enable + BMS rate (enable_bms / rate)"
+    b.bas_write("enable_bv", True)                                 # BV0 enable and AV2 60 %, no AV0: ignored
+    b.bas_write("rate_cmd", 60.0)
+    go(b, 2)
+    assert fields()["BMS"] == "BAS active · config 0 → enable: hardwired (open), bit 0 off · rate: none, bit 2 off"
+    assert b.status_code == 11
+    b.bas_write("config", 5)
+    go(b, 2)
+    assert fields()["BMS"] == "BAS active · config 5 → enable: BAS (on) · rate: BAS 60 %"
+    assert b.status_code == 22
+    b.bas_idle_s = 121.0                                           # the runner's stamp: no BAS writes for 121 s
+    go(b, 1)
+    assert fields()["BMS"].startswith("BAS LAPSED → own controls: enable hardwired (open), local setpoint")
+    sp = crest({"bms_type": "setpoint"})
+    bas(sp, setpoint_pct=49.0)
+    assert dict(sp.view_fields())["BMS"].endswith("setpoint: BAS 49 % = 4.9 V = 110 °F")
+    assert dict(sp.view_fields())["Set up for"] == "BAS enable + BMS setpoint (enable_bms / setpoint)"

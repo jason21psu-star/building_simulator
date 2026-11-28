@@ -378,3 +378,19 @@ async def _station():
     finally:
         task.cancel()
         host.close()
+
+
+def test_edge_field_says_what_the_boiler_is_using():
+    u = bmk()
+    use = lambda: dict(u.view_fields())["Edge"]
+    assert dict(u.view_fields())["Mode"] == "Direct Drive / remote signal BAS"
+    u.bas_write("direct_drive", 60.0)
+    assert use() == "valve from the BAS: Net Direct Drive 60 %"
+    u.bas_write("direct_drive", 150.0)
+    assert use() == "BAS valve 150 % out of range (fault 39)"
+    u.bas_write("remote_disable", 85.0)
+    assert use() == "BAS disabled (Remote Disable Code 85)"
+    u.bas_write("remote_disable", 0.0)
+    u.bas_idle_s = 61.0
+    assert use() == "BAS TIMEOUT → off (fault 39)"
+    assert bmk(failsafe_mode=1.0, bms_type="setpoint").bms_in_use().startswith("setpoint from the BAS")

@@ -167,8 +167,14 @@ ignition. The retry cycle applies to a flame lost while running.
 ## Web page
 
 The hot water plant page shows the AERCO's own heading, message code and
-Unit Status, and the Edge's mode / Remote Signal, valve position (command and
-actual), flame strength, exhaust, efficiency, hours and cycles. Panel keys:
+Unit Status, then:
+- **Edge:** what the boiler is acting on right now, for example "valve from
+  the BAS: Net Direct Drive 60 %", "BAS TIMEOUT → off (fault 39)", "BAS
+  disabled (Remote Disable Code 85)", or "no remote signal: Remote Signal is
+  Network, BAS needed";
+- **Mode:** the Operating Mode / Remote Signal objects as written;
+- valve position (command and actual), flame strength, exhaust, efficiency,
+  hours and cycles. Panel keys:
 **Enable / Disable** (the Edge's switch: 1 Disabled) and **CLEAR**.
 
 ## Not modelled
