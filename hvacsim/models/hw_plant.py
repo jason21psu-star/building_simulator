@@ -90,6 +90,7 @@ def _rows(layout: Dict[str, Any], group: str) -> List[Dict[str, Any]]:
 
 class HwPlant(EquipmentModel):
     TYPE = "hw_plant"
+    LINKED = ("branches",)               # water connections hold their branch record
     KEY = (("shws_actual", "HWS", "°F", 1), ("building_mbh", "", "MBH", 0), ("plant_dp", "dP", "psi", 1))
     DESCRIPTION = "Hot water plant: condensing boilers (BMS firing rate), primary/secondary, decoupler"
     MAX_SUBSTEP = 0.5

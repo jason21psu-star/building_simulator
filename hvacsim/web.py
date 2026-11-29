@@ -123,7 +123,7 @@ async def start_web(host, bind: str, port: int) -> web.AppRunner:
     @routes.post("/api/reset")
     async def reset(req):
         unit = unit_of(await req.json())
-        unit.model.reset()
+        unit.model.restart()                 # keeps the links other units hold and the clock
         unit.model.step(0.0)
         unit.event("equipment state reset")
         return web.json_response({"ok": True})

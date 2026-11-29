@@ -199,6 +199,35 @@ class EquipmentModel:
             remaining -= h
         self._publish()
 
+    # ----- reset from the page ----------------------------------------------
+
+    # lists of records (dicts with a "tag") that other units link to, e.g. a generator plant's ATSs
+    # (its loads) or a plant's branches (the coils it feeds): a reset keeps the same record objects
+    LINKED: tuple = ()
+
+    def restart(self) -> None:
+        """'Reset equipment' on the page: reset() the state, but keep what other units link to
+        (LINKED records, updated in place) and the plant clock (it doesn't jump ahead)."""
+        old = {name: getattr(self, name, None) for name in self.LINKED}
+        clock0 = getattr(self, "clock0", None)
+        self.reset()
+        for name, before in old.items():
+            if not before:
+                continue
+            by_tag = {str(r.get("tag")): r for r in before}
+            kept = []
+            for r in getattr(self, name):
+                o = by_tag.get(str(r.get("tag")))
+                if o is None:
+                    kept.append(r)
+                    continue
+                o.clear()
+                o.update(r)
+                kept.append(o)
+            setattr(self, name, kept)
+        if clock0 is not None:
+            self.clock0 = clock0
+
     # ----- subclass hooks ---------------------------------------------------
 
     def reset(self) -> None:
