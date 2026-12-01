@@ -650,6 +650,20 @@ def controller_address(address: Optional[str], ip_network: int) -> Optional[str]
     return f"{ip_network}:{text}"
 
 
+ALC_NAME_SUFFIX = "_1"
+
+
+def alc_name(name: str) -> str:
+    """BACnet object name of a point in an ALC controller.
+
+    Every point the simulator writes into an ALC controller is named with a
+    trailing _1, the way the ALC programming tool names a microblock's
+    first instance (ma_temp -> ma_temp_1).  Names that already end in _1
+    are unchanged, so templates may spell the full name.
+    """
+    return name if name.endswith(ALC_NAME_SUFFIX) else name + ALC_NAME_SUFFIX
+
+
 @dataclass
 class ControllerLink:
     """Pushes model signals into the controller's out-of-service inputs."""
@@ -676,7 +690,7 @@ class ControllerLink:
             fixed = parse_objid(w["object"]) if w.get("object") else None
             pt = ControllerWrite(
                 signal=w["signal"],
-                object_name=w.get("object_name") or None,
+                object_name=alc_name(w["object_name"]) if w.get("object_name") else None,
                 fixed_objid=None if w.get("object_name") else fixed,
                 deadband=float(w.get("deadband", 0.1)),
                 heartbeat=float(w.get("heartbeat", 60.0)),

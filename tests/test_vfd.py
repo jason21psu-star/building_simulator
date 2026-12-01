@@ -373,7 +373,7 @@ async def _bacnet():
     cfg["instances"][0]["equipment"]["params"]["comm_loss_time"] = 2.0   # SF-1 fieldbus
     host = Host(cfg, demo=True, demo_controllers=False)
     alc = MockController(240110, bacnet_io.virtual_port(1, DEMO_LAN, host.ip_network, 0x20), name="ALC")
-    for name, obj in (("sf2_status", "binary-input,1"), ("sf2_fault", "binary-input,2"), ("sf2_speed_fb", "analog-input,1")):
+    for name, obj in (("sf2_status_1", "binary-input,1"), ("sf2_fault_1", "binary-input,2"), ("sf2_speed_fb_1", "analog-input,1")):
         alc.add_point(name, obj)
     sf1, sf2 = host.units
     run_task = asyncio.create_task(host.run())
@@ -412,12 +412,12 @@ async def _bacnet():
         # --- hardwired: ALC network outputs write the DI1 / AI1 terminals
         await alc.app.write_property(a2, "binary-value,1001", "present-value", BinaryPV.active, priority=10)
         await alc.app.write_property(a2, "analog-value,1001", "present-value", Real(70.0), priority=10)
-        assert await wait_for(lambda: alc.value("sf2_status") is True, 10), "RO2 status never reached sf2_status"
-        assert await wait_for(lambda: (alc.value("sf2_speed_fb") or 0) > 69, 10)
-        assert alc.value("sf2_fault") is True     # RO3 closed = healthy
+        assert await wait_for(lambda: alc.value("sf2_status_1") is True, 10), "RO2 status never reached sf2_status"
+        assert await wait_for(lambda: (alc.value("sf2_speed_fb_1") or 0) > 69, 10)
+        assert alc.value("sf2_fault_1") is True     # RO3 closed = healthy
         sf2.model.set_fault("sto_open", True)
-        assert await wait_for(lambda: alc.value("sf2_fault") is False, 5)
-        assert await wait_for(lambda: alc.value("sf2_status") is False, 5)
+        assert await wait_for(lambda: alc.value("sf2_fault_1") is False, 5)
+        assert await wait_for(lambda: alc.value("sf2_status_1") is False, 5)
     finally:
         run_task.cancel()
         alc.app.close()

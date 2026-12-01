@@ -44,6 +44,10 @@ EA ─[EA dmpr NC, ES]─ EF ─────────────────
 | AO (6) | `ph_vlv` (2-10 V, fails open), `clg_vlv`, `rh_vlv` (2-10 V), `sf_vfd_spd`, `ef_vfd_spd`, `whl_vfd_spd` (0-10 V) |
 | BO (5) | `oa_dmpr`, `ea_dmpr` (2-position, spring closed), `sf_ss`, `ef_ss`, `whl_ss` |
 
+The AIs and BIs are written into the ALC controller; their ALC object names
+end in `_1` (`oa_flow_1`, `frz_stat_1`, …). The AOs and BOs are the
+simulator's terminals and keep the names above.
+
 **On AHU-1 for DOAS-1** (station 1, added to its template's points with
 `add_commands` / `controller.add_writes`):
 - BO-7 `doas_dmpr`: the DOAS air isolation damper, 2-position, spring closed.

@@ -14,9 +14,9 @@ that network, the same way MS/TP devices sit behind a router:
 
 ```
  Lab LAN (BACnet/IP, network 1)
- ├── ALC controller 240110          fan_amps_1 (AI, OOS)  zone_temp_1
- │                                  fan_amps_2 (AI, OOS)  zone_temp_2
- └── SIM-HOST-1 192.168.1.51:47808  router, device 4010000
+ ├── ALC controller 240104          fan_amps_1 (AI, OOS)  zone_temp_1   (UH-1)
+ ├── ALC controller 240105          fan_amps_1 (AI, OOS)  zone_temp_1   (UH-2)
+ └── SIM-HOST-1 192.168.70.5:47808  router, device 4010000
       └── virtual network 5001
            ├── WX-1      device 4010090  address 5001:90  OA TEMP (AI-1), OA RH (AI-2), …
            ├── UH-1-SIM  device 4010001  address 5001:1   BO-1 HWV_CMD …
@@ -33,7 +33,7 @@ that network, the same way MS/TP devices sit behind a router:
            ├── B-1…3     device 4010051-053  address 5001:51-53  B-1/2 Lochinvar Crest, B-3 AERCO Benchmark 4000 Edge (Mode B)
            ├── HWP-1 I/O device 4010061-064  address 5001:61-64  plant BO/AO terminals for ALC 242001-242012
            └── GEN-PLANT-1 I/O  device 4010071  address 5001:71  ATS contacts / transfer inhibits for ALC 243001
-  192.168.0.79:502  Modbus TCP: GEN-1…4 = unit IDs 1-4 (PowerCommand 3.x map), paralleling master = unit ID 5
+  192.168.70.5:502  Modbus TCP: GEN-1…4 = unit IDs 1-4 (PowerCommand 3.x map), paralleling master = unit ID 5
 ```
 
 - WebCTRL discovers the router and every instance with a normal Who-Is.
@@ -47,6 +47,25 @@ that network, the same way MS/TP devices sit behind a router:
 |---|---|
 | `host.ip_network` | The BACnet network number of the lab IP network. **It must match the number the ALC system uses** for that IP network, or routing breaks. |
 | `host.virtual_network` | Must be **unique in the whole BACnet internetwork**: different on every simulator host, and not used by any ALC router or MS/TP network. |
+
+
+## ALC point names end in `_1`
+
+Every value the simulator writes into an ALC controller (Mode A sensors,
+statuses, amps, alarms) is found by **object name**, and that name always
+ends in `_1`, the way the ALC programming tool names a microblock:
+`ma_temp_1`, `sf2_status_1`, `pchwp2_amps_1`, `b1_alarm_1`, `fan_amps_1`.
+
+- Templates spell the full name (`object_name: "ma_temp_1"`). The plant
+  simulators generate their names from the CSV tags, and the simulator
+  adds `_1` to any name that doesn't already end in it.
+- Tables in this README and in `docs/` list plant and AHU points by their
+  **base name** (`pchwp2_amps`, `hw_remote_dp`). For a point the simulator
+  writes into the ALC, the object in the ALC program is that name plus `_1`.
+- Objects on the **simulator** devices keep their names: the field-wiring
+  terminals the ALC writes (`HWV_CMD`, `ma_dmpr`, `pchwp2_ss`), the
+  monitor points, and every vendor object list (drives, chillers, boilers),
+  which follow the manufacturers' manuals.
 
 ## Equipment available
 
@@ -102,7 +121,7 @@ python -m hvacsim configs/station-1.yaml --demo --speed 20
 Useful overrides:
 
 ```bash
-python -m hvacsim configs/station-1.yaml --address 192.168.1.51/24 --controller UH-1-SIM=240115 --speed 10
+python -m hvacsim configs/station-1.yaml --address 192.168.70.5/24 --controller UH-1-SIM=240115 --speed 10
 ```
 
 ## Config files
@@ -138,9 +157,9 @@ instances:
     template: templates/hw_unit_heater.yaml
     device_instance: 4010001
     mac: 1                      # address 5001:1 on the virtual network
-    vars: { n: 1 }              # template "fan_amps_{n}" -> fan_amps_1
+    vars: { n: 1 }              # template "analog-input,{n}" -> analog-input,1
     controller:
-      device_instance: 240110
+      device_instance: 240104
 ```
 
 Anything an instance sets is merged over the template, such as `equipment.params`
@@ -221,8 +240,8 @@ will reuse them.
    pipe. The aquastat on the HW supply closes at **90 °F**, which energizes the
    fan motor. The controller has no fan command.
 3. The motor draws inrush current, then settles at about **2.0 A**. The CT
-   reading (0-10 A) is written to **`fan_amps_{n}`**.
-4. The space warms up. Space temp is written to **`zone_temp_{n}`**.
+   reading (0-10 A) is written to **`fan_amps_1`**.
+4. The space warms up. Space temp is written to **`zone_temp_1`**.
 5. When the valve closes, the coil and pipe cool down. The fan **keeps running
    until the aquastat opens at 80 °F**, which takes several minutes.
 
@@ -231,8 +250,8 @@ will reuse them.
 | Direction | Object | Name | Notes |
 |---|---|---|---|
 | ALC → sim | sim `BO-1` | HWV_CMD | Commandable, 16-level priority array, relinquish default = Closed |
-| sim → ALC | object named `fan_amps_{n}` | Fan amps | 0-10 A scaled value. The input must be Out_Of_Service |
-| sim → ALC | object named `zone_temp_{n}` | Zone temp | °F |
+| sim → ALC | object named `fan_amps_1` | Fan amps | 0-10 A scaled value. The input must be Out_Of_Service |
+| sim → ALC | object named `zone_temp_1` | Zone temp | °F |
 | read-only | sim `AV-101…107`, `BV-101…102` | Monitor points | True space temp, pipe temp, coil temp, valve %, motor amps, heat output, OAT, aquastat, fan running |
 
 Writes happen **on change** (deadband 0.05 A / 0.1 °F) and on a **30 s
@@ -247,7 +266,7 @@ heartbeat**, with at least 1 s between writes of the same point.
 3. If a write returns `unknown-object` (the trainee deleted or renumbered the
    object), the name is looked up again.
 4. A name that doesn't exist yet shows on the web page as
-   `object name 'zone_temp_3' not found in device 240110`. It's retried
+   `object name 'zone_temp_1' not found in device 240104`. It's retried
    every 10 s, so it starts working as soon as the trainee creates the object.
 
 A fixed object ID still works: use `object: analog-input,1` instead of
@@ -262,7 +281,7 @@ Part of the training is designing the ALC system:
 3. **YAML:** `controller.device_instance` on the instance. This is the permanent change.
 
 If `controller.address` is blank, the controller is found with Who-Is
-through the router. Enter a plain IP (e.g. `192.168.1.20`) to skip
+through the router. Enter a plain IP (e.g. `192.168.70.20`) to skip
 discovery. It's automatically qualified with `ip_network`.
 
 ## Setting up the ALC side
@@ -318,12 +337,17 @@ network. They check:
 - retargeting a unit to another controller
 - relinquish
 
-**Testing on a real network:** `tools/mock_alc.py` puts a fake controller
-240110 on the network, with `fan_amps_1/2`, `zone_temp_1/2` and thermostats
-writing to devices 4010001/2:
+**Testing on a real network:** `tools/mock_alc.py` puts a fake controller on
+the network. By default it is UH-1's controller 240104, with `fan_amps_1`,
+`zone_temp_1` and a thermostat writing to device 4010001. Run a second copy,
+on another address, for UH-2:
 
 ```bash
-python tools/mock_alc.py --address 192.168.1.20/24
+python tools/mock_alc.py --address 192.168.70.20/24
+```
+
+```bash
+python tools/mock_alc.py --address 192.168.70.21/24 --instance 240105 --thermostat zone_temp_1=4010002
 ```
 
 Run it on a **different machine** from the simulator host. Several BACnet

@@ -36,7 +36,7 @@ plant:
   io_model_name: Plant I/O (simulated field wiring)
   modbus:
     port: 502                      # Modbus TCP on the host IP (unit IDs: generators 1-4, master 5)
-    # bind: 192.168.0.79           # default: the host address
+    # bind: 192.168.70.5           # default: the host address
   writes:
     min_interval: 1.0
     analog: {deadband: 0.1, heartbeat: 30}

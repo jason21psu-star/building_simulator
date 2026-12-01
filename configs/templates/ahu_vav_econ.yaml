@@ -64,33 +64,33 @@ commands:
 controller:
   min_interval: 1.0
   writes:
-    - { signal: ma_temp, object_name: "ma_temp", demo_object: "analog-input,1", deadband: 0.1, heartbeat: 30 }
-    - { signal: pf_dp, object_name: "pf_dp", demo_object: "analog-input,2", deadband: 0.01, heartbeat: 30 }
-    - { signal: ra_co2, object_name: "ra_co2", demo_object: "analog-input,3", deadband: 10, heartbeat: 30 }
-    - { signal: ra_rh, object_name: "ra_rh", demo_object: "analog-input,4", deadband: 0.5, heartbeat: 30 }
-    - { signal: ra_temp, object_name: "ra_temp", demo_object: "analog-input,5", deadband: 0.1, heartbeat: 30 }
-    - { signal: sa_rh, object_name: "sa_rh", demo_object: "analog-input,6", deadband: 0.5, heartbeat: 30 }
-    - { signal: sa_static, object_name: "sa_static", demo_object: "analog-input,7", deadband: 0.01, heartbeat: 30 }
-    - { signal: sa_temp, object_name: "sa_temp", demo_object: "analog-input,8", deadband: 0.1, heartbeat: 30 }
-    - { signal: rf_amps, object_name: "rf_amps", demo_object: "analog-input,9", deadband: 0.1, heartbeat: 30 }
-    - { signal: rf_vfd_fb, object_name: "rf_vfd_fb", demo_object: "analog-input,10", deadband: 0.5, heartbeat: 30 }
-    - { signal: sf1_amps, object_name: "sf1_amps", demo_object: "analog-input,11", deadband: 0.1, heartbeat: 30 }
-    - { signal: sf2_amps, object_name: "sf2_amps", demo_object: "analog-input,12", deadband: 0.1, heartbeat: 30 }
-    - { signal: sf3_amps, object_name: "sf3_amps", demo_object: "analog-input,13", deadband: 0.1, heartbeat: 30 }
-    - { signal: sf4_amps, object_name: "sf4_amps", demo_object: "analog-input,14", deadband: 0.1, heartbeat: 30 }
-    - { signal: sf1_vfd_fb, object_name: "sf1_vfd_fb", demo_object: "analog-input,15", deadband: 0.5, heartbeat: 30 }
-    - { signal: sf2_vfd_fb, object_name: "sf2_vfd_fb", demo_object: "analog-input,16", deadband: 0.5, heartbeat: 30 }
-    - { signal: sf3_vfd_fb, object_name: "sf3_vfd_fb", demo_object: "analog-input,17", deadband: 0.5, heartbeat: 30 }
-    - { signal: sf4_vfd_fb, object_name: "sf4_vfd_fb", demo_object: "analog-input,18", deadband: 0.5, heartbeat: 30 }
-    - { signal: frz_stat, object_name: "frz_stat", demo_object: "binary-input,1", heartbeat: 30 }
-    - { signal: hi_static, object_name: "hi_static", demo_object: "binary-input,2", heartbeat: 30 }
-    - { signal: ra_smoke, object_name: "ra_smoke", demo_object: "binary-input,3", heartbeat: 30 }
-    - { signal: sa_smoke, object_name: "sa_smoke", demo_object: "binary-input,4", heartbeat: 30 }
-    - { signal: rf_vfd_flt, object_name: "rf_vfd_flt", demo_object: "binary-input,5", heartbeat: 30 }
-    - { signal: sf1_vfd_flt, object_name: "sf1_vfd_flt", demo_object: "binary-input,6", heartbeat: 30 }
-    - { signal: sf2_vfd_flt, object_name: "sf2_vfd_flt", demo_object: "binary-input,7", heartbeat: 30 }
-    - { signal: sf3_vfd_flt, object_name: "sf3_vfd_flt", demo_object: "binary-input,8", heartbeat: 30 }
-    - { signal: sf4_vfd_flt, object_name: "sf4_vfd_flt", demo_object: "binary-input,9", heartbeat: 30 }
+    - { signal: ma_temp, object_name: "ma_temp_1", demo_object: "analog-input,1", deadband: 0.1, heartbeat: 30 }
+    - { signal: pf_dp, object_name: "pf_dp_1", demo_object: "analog-input,2", deadband: 0.01, heartbeat: 30 }
+    - { signal: ra_co2, object_name: "ra_co2_1", demo_object: "analog-input,3", deadband: 10, heartbeat: 30 }
+    - { signal: ra_rh, object_name: "ra_rh_1", demo_object: "analog-input,4", deadband: 0.5, heartbeat: 30 }
+    - { signal: ra_temp, object_name: "ra_temp_1", demo_object: "analog-input,5", deadband: 0.1, heartbeat: 30 }
+    - { signal: sa_rh, object_name: "sa_rh_1", demo_object: "analog-input,6", deadband: 0.5, heartbeat: 30 }
+    - { signal: sa_static, object_name: "sa_static_1", demo_object: "analog-input,7", deadband: 0.01, heartbeat: 30 }
+    - { signal: sa_temp, object_name: "sa_temp_1", demo_object: "analog-input,8", deadband: 0.1, heartbeat: 30 }
+    - { signal: rf_amps, object_name: "rf_amps_1", demo_object: "analog-input,9", deadband: 0.1, heartbeat: 30 }
+    - { signal: rf_vfd_fb, object_name: "rf_vfd_fb_1", demo_object: "analog-input,10", deadband: 0.5, heartbeat: 30 }
+    - { signal: sf1_amps, object_name: "sf1_amps_1", demo_object: "analog-input,11", deadband: 0.1, heartbeat: 30 }
+    - { signal: sf2_amps, object_name: "sf2_amps_1", demo_object: "analog-input,12", deadband: 0.1, heartbeat: 30 }
+    - { signal: sf3_amps, object_name: "sf3_amps_1", demo_object: "analog-input,13", deadband: 0.1, heartbeat: 30 }
+    - { signal: sf4_amps, object_name: "sf4_amps_1", demo_object: "analog-input,14", deadband: 0.1, heartbeat: 30 }
+    - { signal: sf1_vfd_fb, object_name: "sf1_vfd_fb_1", demo_object: "analog-input,15", deadband: 0.5, heartbeat: 30 }
+    - { signal: sf2_vfd_fb, object_name: "sf2_vfd_fb_1", demo_object: "analog-input,16", deadband: 0.5, heartbeat: 30 }
+    - { signal: sf3_vfd_fb, object_name: "sf3_vfd_fb_1", demo_object: "analog-input,17", deadband: 0.5, heartbeat: 30 }
+    - { signal: sf4_vfd_fb, object_name: "sf4_vfd_fb_1", demo_object: "analog-input,18", deadband: 0.5, heartbeat: 30 }
+    - { signal: frz_stat, object_name: "frz_stat_1", demo_object: "binary-input,1", heartbeat: 30 }
+    - { signal: hi_static, object_name: "hi_static_1", demo_object: "binary-input,2", heartbeat: 30 }
+    - { signal: ra_smoke, object_name: "ra_smoke_1", demo_object: "binary-input,3", heartbeat: 30 }
+    - { signal: sa_smoke, object_name: "sa_smoke_1", demo_object: "binary-input,4", heartbeat: 30 }
+    - { signal: rf_vfd_flt, object_name: "rf_vfd_flt_1", demo_object: "binary-input,5", heartbeat: 30 }
+    - { signal: sf1_vfd_flt, object_name: "sf1_vfd_flt_1", demo_object: "binary-input,6", heartbeat: 30 }
+    - { signal: sf2_vfd_flt, object_name: "sf2_vfd_flt_1", demo_object: "binary-input,7", heartbeat: 30 }
+    - { signal: sf3_vfd_flt, object_name: "sf3_vfd_flt_1", demo_object: "binary-input,8", heartbeat: 30 }
+    - { signal: sf4_vfd_flt, object_name: "sf4_vfd_flt_1", demo_object: "binary-input,9", heartbeat: 30 }
 
 # --- Read-only troubleshooting points on the simulator -----------------------
 monitor:

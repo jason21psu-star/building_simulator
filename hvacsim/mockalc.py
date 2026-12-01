@@ -24,7 +24,7 @@ from bacpypes3.local.oos import OutOfService
 from bacpypes3.pdu import Address
 from bacpypes3.primitivedata import ObjectIdentifier, Real
 
-from .bacnet_io import _device, describe_error, objid_text, parse_objid
+from .bacnet_io import _device, alc_name, describe_error, objid_text, parse_objid
 
 
 class OOSAnalogInput(OutOfService, AnalogInputObject):
@@ -285,7 +285,8 @@ class MockController:
                              "label": label, "address": None, "status": "", "every": max(1, int(every))})
 
     def value(self, object_name: str) -> Any:
-        obj = self.app.objectName.get(object_name)
+        """Present value of a point, by base name or full ALC name (ma_temp or ma_temp_1)."""
+        obj = self.app.objectName.get(alc_name(object_name))
         if obj is None:
             return None
         pv = obj.presentValue

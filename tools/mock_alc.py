@@ -2,9 +2,12 @@
 Stand-in for a trainee's ALC controller on the real BACnet/IP network, for
 testing a simulator host before the real controllers are connected.
 
-Defaults match configs/station-1.yaml (UH-1 and UH-2 on controller 240110):
+Defaults match UH-1 in configs/station-1.yaml (controller 240104).  Each unit
+heater has its own controller with points fan_amps_1 and zone_temp_1, so run a
+second copy, on another address, for UH-2 (controller 240105):
 
-  python tools/mock_alc.py --address 192.168.1.20/24
+  python tools/mock_alc.py --address 192.168.70.20/24
+  python tools/mock_alc.py --address 192.168.70.21/24 --instance 240105 --thermostat zone_temp_1=4010002
 
   --point NAME=OBJECT     object to create, e.g. fan_amps_1=analog-input,1
                           (analog/binary inputs start Out_Of_Service)
@@ -27,9 +30,8 @@ from bacpypes3.local.networkport import NetworkPortObject  # noqa: E402
 
 from hvacsim.mockalc import MockController, Thermostat  # noqa: E402
 
-DEFAULT_POINTS = ["fan_amps_1=analog-input,1", "zone_temp_1=analog-value,1",
-                  "fan_amps_2=analog-input,2", "zone_temp_2=analog-value,2"]
-DEFAULT_TSTATS = ["zone_temp_1=4010001", "zone_temp_2=4010002"]
+DEFAULT_POINTS = ["fan_amps_1=analog-input,1", "zone_temp_1=analog-value,1"]
+DEFAULT_TSTATS = ["zone_temp_1=4010001"]
 
 
 async def amain(a) -> None:
@@ -57,8 +59,8 @@ async def amain(a) -> None:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--instance", type=int, default=240110)
-    ap.add_argument("--address", required=True, help="this mock controller's BACnet/IP address, e.g. 192.168.1.20/24")
+    ap.add_argument("--instance", type=int, default=240104)
+    ap.add_argument("--address", required=True, help="this mock controller's BACnet/IP address, e.g. 192.168.70.20/24")
     ap.add_argument("--point", action="append", metavar="NAME=OBJECT")
     ap.add_argument("--thermostat", action="append", metavar="ZONE_OBJECT=SIM_DEVICE")
     ap.add_argument("--priority", type=int, default=10)

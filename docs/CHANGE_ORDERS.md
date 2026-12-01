@@ -8,21 +8,28 @@ change order is a YAML edit followed by a restart of the simulator host.
 
 Available signals and inputs are listed at the bottom of each template.
 
+**Object names in the ALC controllers end in `_1`.** A value the simulator
+writes into an ALC controller (`controller.writes`) is found by its object
+name, and that name always ends in `_1` (`hw_supply_temp_1`). Spell the full
+name in `object_name`; the simulator adds `_1` to any name that doesn't end in
+it. Each unit heater has its own controller, so every unit heater uses the same
+names (`fan_amps_1`, `zone_temp_1`).
+
 ---
 
 ## CO-1: Add a HW supply temperature sensor (all unit heaters)
 
 *Owner wants to trend the HW supply pipe temperature at every unit heater.*
 
-Field work for the trainee: create an input named `hw_supply_temp_1`
-(`_2`, …) and set it Out_Of_Service.
+Field work for the trainee: in each unit heater's controller, create an input
+named `hw_supply_temp_1` and set it Out_Of_Service.
 
 Template change, under `controller.writes`:
 
 ```yaml
     - name: HW supply temp
       signal: pipe_temp
-      object_name: "hw_supply_temp_{n}"
+      object_name: "hw_supply_temp_1"
       demo_object: "analog-input,{n}0"   # only used by --demo
       deadband: 0.5
       heartbeat: 30
@@ -50,7 +57,7 @@ work the same way):
     mac: 2
     vars: { n: 2 }
     controller:
-      device_instance: 240110
+      device_instance: 240105
     equipment:
       params:
         fan_control: controller_and_aquastat   # motor needs BOTH the BO and the aquastat
@@ -73,7 +80,7 @@ Field work for the trainee: create a BI named `aquastat_1` (Out_Of_Service).
 ```yaml
     - name: Aquastat status
       signal: aquastat_closed
-      object_name: "aquastat_{n}"
+      object_name: "aquastat_1"
       demo_object: "binary-input,{n}"
       heartbeat: 30
 ```
@@ -91,9 +98,9 @@ Add an instance to the host config with a new device instance, MAC and `n`:
     template: templates/hw_unit_heater.yaml
     device_instance: 4010003
     mac: 3
-    vars: { n: 3 }                    # fan_amps_3, zone_temp_3
+    vars: { n: 3 }                    # demo object IDs only
     controller:
-      device_instance: 240110
+      device_instance: 240106         # UH-3's own controller: fan_amps_1, zone_temp_1
 ```
 
 It appears in WebCTRL as device 4010003 at address 5001:3 behind the
