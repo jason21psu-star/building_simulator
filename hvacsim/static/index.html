@@ -26,6 +26,9 @@
   nav#tabs button.sel { background: var(--panel); font-weight: 600; box-shadow: inset 0 3px 0 var(--accent); }
   .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); display: inline-block; }
   .dot.ok { background: var(--ok); } .dot.bad { background: var(--bad); } .dot.fault { background: var(--warn); }
+  .dot.stopped { background: var(--bad); box-shadow: 0 0 0 2px color-mix(in srgb, var(--bad) 35%, transparent); }
+  .stopbanner { margin: 12px 24px 0; padding: 10px 14px; border-radius: 10px; background: var(--bad); color: #fff; }
+  .stopbanner b { font-weight: 700; } .stopbanner span { display: block; font-size: 12px; opacity: .9; margin-top: 2px; }
   nav#tabs .n { font-weight: 400; color: var(--muted); }
   nav#tabs .badge, .ovcard .badge { background: var(--bad); color: #fff; border-radius: 999px; padding: 0 6px; font-size: 11px; font-weight: 600; }
   nav#subtabs { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; padding: 8px 20px; background: var(--panel);
@@ -114,6 +117,7 @@
   <h1 id="title">Unit</h1>
   <span class="meta" id="devmeta"></span>
 </header>
+<div class="stopbanner" id="stopped" role="alert" hidden></div>
 <main>
   <div class="stack">
     <section class="panel">
@@ -219,8 +223,8 @@ function selectSystem(sysName) {
   const last = lastUnits()[sysName];
   selectUnit(sys.units.includes(last) ? last : (sys.head || sys.units[0]));
 }
-const STATUS_RANK = {fault: 3, bad: 2, ok: 1, '': 0};
-function status(x) { return x.active_faults ? 'fault' : x.writes_ok === true ? 'ok' : x.writes_ok === false ? 'bad' : ''; }
+const STATUS_RANK = {stopped: 4, fault: 3, bad: 2, ok: 1, '': 0};
+function status(x) { return x.stopped ? 'stopped' : x.active_faults ? 'fault' : x.writes_ok === true ? 'ok' : x.writes_ok === false ? 'bad' : ''; }
 function worst(list) { return list.reduce((w, x) => STATUS_RANK[status(x)] > STATUS_RANK[w] ? status(x) : w, ''); }
 function esc(t) { return String(t).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c])); }
 function unitLink(name, text) { return `<a class="ulink" href="#${encodeURIComponent(name)}">${esc(text || name)}</a>`; }
@@ -262,7 +266,8 @@ function simClock(t) {
 }
 function keyText(key) { return key.map(k => '<span class="kv">' + (k.label ? `${esc(k.label)} <b>${esc(k.text)}</b>` : `<b>${esc(k.text)}</b>`) + '</span>').join(' · '); }
 function problems(x) {
-  return [...x.faults.map(f => '⚠ ' + esc(f)), ...x.link_problems.map(esc)];
+  return [...(x.stopped ? ['■ simulation stopped: ' + esc(x.stopped.error)] : []),
+          ...x.faults.map(f => '⚠ ' + esc(f)), ...x.link_problems.map(esc)];
 }
 async function refreshOverview() {
   let o;
@@ -271,14 +276,17 @@ async function refreshOverview() {
   const h = o.host;
   renderNav({...h, units: o.units});
   $('overview').hidden = false; $('unithead').hidden = true; document.querySelector('main').hidden = true;
+  $('stopped').hidden = true;
   $('hostname').textContent = h.name;
   $('hostmeta').textContent = `router device ${h.device_instance} · ${h.address} · IP network ${h.ip_network} → virtual network ${h.virtual_network}`;
   $('simtime').textContent = `${simClock(h.sim_time)} · ${h.speed}× speed`;
   const nFaults = o.units.reduce((n, x) => n + x.active_faults, 0);
   const nUnits = o.units.filter(x => x.active_faults).length;
+  const nStopped = o.units.filter(x => x.stopped).length;
   $('ovhost').innerHTML = `<b>${o.units.length} units</b>
     <span>${h.utility_ok ? '<span class="pill on">utility power</span>' : '<span class="pill err">UTILITY FAILED</span>' +
       (h.restore_in != null ? ` <span class="muted">restores in ${Math.max(0, Math.round(h.restore_in / 60))} min</span>` : '')}</span>
+    ${nStopped ? `<span><span class="pill err">${nStopped} unit${nStopped > 1 ? 's' : ''} stopped</span></span>` : ''}
     <span>${nFaults ? `<span class="pill err">${nFaults} active fault${nFaults > 1 ? 's' : ''} on ${nUnits} unit${nUnits > 1 ? 's' : ''}</span>` : '<span class="pill">no active faults</span>'}</span>
     <span style="flex:1"></span>
     <button onclick="clearAllFaults()" ${nFaults ? '' : 'disabled'}>Clear all faults</button>`;
@@ -435,6 +443,10 @@ async function refresh() {
   $('title').textContent = u.name;
   $('devmeta').textContent = `BACnet device ${u.device_instance} · ${u.address} · ${u.description}`;
   $('simtime').textContent = `${simClock(u.sim_time)} · ${h.speed}× speed`;
+  $('stopped').hidden = !u.stopped;
+  if (u.stopped) $('stopped').innerHTML = `<b>Simulation stopped:</b> ${esc(u.stopped.error)}
+    <span>Since host ${simClock(u.stopped.since)}. The values on this page are not updating; the other units keep running.
+    The full error is in the host log.</span>`;
   const sim = {speed: h.speed};
 
   if (currentView !== u.name) {

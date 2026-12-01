@@ -54,6 +54,7 @@ class UnitSim:
         self.address = f"{host.virtual_network}:{inst['mac']}"
         self.events: deque = deque(maxlen=200)
         self._watch: Dict[str, Any] = {}
+        self.step_error: Optional[Dict[str, Any]] = None   # set by Host.step while this unit's step fails
 
     def event(self, text: str) -> None:
         self.events.appendleft({"t": time.strftime("%H:%M:%S"), "sim": round(self.model.sim_time), "text": text})
@@ -112,6 +113,7 @@ class UnitSim:
             "writes_ok": all(p["ok"] for p in link["points"]) if link["points"] else None,
             "active_faults": sum(1 for f in self.model.faults.values() if f.active),
             "uses_weather": self.weather is not None,
+            "stopped": self.step_error,
         }
 
     def state(self) -> Dict[str, Any]:
@@ -185,7 +187,6 @@ class Host:
         self.nav = navigation.Navigation(self.units, cfg.get("navigation"), config_order)   # page order, systems
         self.gen = self._link_gen()
         self.modbus = self._make_modbus()
-        self._step_errors = set()
         self.mocks = self._build_demo_controllers() if (demo and demo_controllers) else []
 
     def _make_unit(self, inst: Dict[str, Any]):
@@ -358,13 +359,16 @@ class Host:
         for u in self.units:
             try:
                 u.step(dt)
-            except Exception as err:             # a failing unit is logged; the rest of the host keeps running
-                key = (u.name, type(err).__name__, str(err))
-                if key not in self._step_errors:
-                    self._step_errors.add(key)
+            except Exception as err:             # a failing unit is stopped and shown; the rest of the host keeps running
+                text = f"{type(err).__name__}: {err}"
+                if u.step_error is None or u.step_error["error"] != text:
                     log.exception("%s: simulation step failed (same error not logged again)", u.name)
-
-    _step_errors: set = set()
+                    u.event(f"SIMULATION STOPPED: {text}")
+                    u.step_error = {"error": text, "since": round(self.sim_time, 1)}
+            else:
+                if u.step_error is not None:
+                    u.event("simulation running again")
+                    u.step_error = None
 
     def close(self) -> None:
         for server in getattr(self, "modbus_servers", []):

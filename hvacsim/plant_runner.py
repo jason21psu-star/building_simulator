@@ -57,6 +57,7 @@ class PlantSim:
         self.weather_params: Dict[str, str] = {}
         self.events: deque = deque(maxlen=300)
         self._watch: Dict[str, Any] = {}
+        self.step_error: Optional[Dict[str, Any]] = None   # set by Host.step while this plant's step fails
         self.facets: List[Facet] = []
         self.links: Dict[int, bacnet_io.ControllerLink] = {}
         net = host.virtual_network
@@ -195,6 +196,7 @@ class PlantSim:
             "writes_ok": all(p["ok"] for p in points) if points else None,
             "active_faults": sum(1 for f in self.model.faults.values() if f.active),
             "uses_weather": self.weather is not None,
+            "stopped": self.step_error,
         }
 
     def state(self) -> Dict[str, Any]:
