@@ -42,7 +42,7 @@ network.
 
 ### Equipment (station 1: `configs/station-1.yaml`)
 
-The host is 192.168.0.79/24, IP network 2400, virtual network 5001, router
+The host is 192.168.70.5/24 (192.168.0.79 at handover), IP network 2400, virtual network 5001, router
 device 4010000.
 
 | Unit(s) | Type | Highlights | User doc |
@@ -173,11 +173,8 @@ device 4010000.
 
 ### Suggested next steps (not started)
 
-- **Show a stopped unit on the page.** When a unit's step raises an error, the
-  host logs it once and skips the unit; the page then shows stale values with
-  no warning. Proposed: a red "simulation stopped: <error>" banner on the unit
-  page and on its overview card, and a test that every unit's clock keeps up
-  with the host.
+- **More equipment** is planned (owner, 2026-12-01).
+
 - **Tidy the station-1 header comment:** it still says "B-1..3 Lochinvar
   Crest", but B-3 is an AERCO.
 
@@ -193,6 +190,18 @@ device 4010000.
   number over BACnet.
 - **Generator plant:** paralleling switchgear vendor (the master is a generic
   DMC-1500-style register map).
+
+### Since the handover (2026-12-01, new account)
+
+- Fixed `test_hw_plant_over_bacnet_demo`: it assumed B-1 leads, but the demo
+  rotates the lead boiler by ISO week, so it failed two weeks in three.
+- Station 1 moved to 192.168.70.5/24.
+- **ALC point names end in `_1`**: every object the simulator looks up in an
+  ALC controller (`ma_temp_1`, `b1_alarm_1`; UH-2 now uses `fan_amps_1`).
+  Simulator objects and vendor lists keep their names. See README.
+- A stopped unit shows a red banner on its page and on the overview.
+- Trainees have started writing ALC programs against the simulator.
+- Work is committed to a branch for the owner's review, then merged to `main`.
 
 ---
 
