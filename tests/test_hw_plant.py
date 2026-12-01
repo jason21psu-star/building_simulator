@@ -459,6 +459,10 @@ async def _demo():
     cfg = load_host_config("configs/station-1.yaml")
     cfg["instances"] = [i for i in cfg["instances"] if i["name"] in ("WX-1", "HWP-1")]
     cfg["host"]["speed"] = 20.0
+    # The demo rotates the lead boiler by ISO week (week % 3); week 48 makes B-1 lead,
+    # so the test does not depend on today's date.
+    hwp = next(i for i in cfg["instances"] if i["name"] == "HWP-1")
+    hwp["equipment"]["params"]["clock_start"] = "2026-11-23 10:00"
     host = Host(cfg, demo=True)
     pu = host.unit("HWP-1")
     assert len(pu.facets) == 7
