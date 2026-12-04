@@ -124,7 +124,8 @@ class PlantSim:
             cfg = {"device_instance": ctl, "address": addresses.get(ctl), "writes": writes,
                    "min_interval": float(writes_cfg.get("min_interval", 1.0))}
             self.links[ctl] = bacnet_io.ControllerLink.from_config(
-                by_ctl.get(ctl, sender), m, cfg, host.directory, host.ip_network)
+                by_ctl.get(ctl, sender), m, cfg, host.directory, host.ip_network,
+                unit=self.name, points_file=host.bas_points)
         self.link = next(iter(self.links.values()))       # (single-link API compatibility)
         self.address = ", ".join(f.address for f in self.facets)
 

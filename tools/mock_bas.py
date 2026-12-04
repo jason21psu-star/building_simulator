@@ -3,7 +3,8 @@ Stand-in for a trainee's BAS controller on the real BACnet/IP network, for
 testing a simulator host before the real controllers are connected.
 
 Defaults match UH-1 in configs/station-1.yaml (controller 240104).  Each unit
-heater has its own controller with points fan_amps_1 and zone_temp_1, so run a
+heater has its own controller with points fan_amps_1 and zone_temp_1 (station
+1's names, from configs/bas_points.csv; use --point for other names), so run a
 second copy, on another address, for UH-2 (controller 240105):
 
   python tools/mock_bas.py --address 192.168.70.20/24

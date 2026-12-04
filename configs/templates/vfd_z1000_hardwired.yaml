@@ -41,9 +41,9 @@ commands:
 controller:
   min_interval: 1.0
   writes:
-    - { name: Status (M1-M2), signal: m1,     object_name: "sf{n}_status_1",   demo_object: "binary-input,1{n}", heartbeat: 30 }
-    - { name: Fault (MB-MC),  signal: mb,     object_name: "sf{n}_fault_1",    demo_object: "binary-input,2{n}", heartbeat: 30 }
-    - { name: Speed (FM),     signal: fm_pct, object_name: "sf{n}_speed_fb_1", demo_object: "analog-input,1{n}", deadband: 0.5, heartbeat: 30 }
+    - { name: Status (M1-M2), signal: m1,     object_name: "sf{n}_status",   demo_object: "binary-input,1{n}", heartbeat: 30 }
+    - { name: Fault (MB-MC),  signal: mb,     object_name: "sf{n}_fault",    demo_object: "binary-input,2{n}", heartbeat: 30 }
+    - { name: Speed (FM),     signal: fm_pct, object_name: "sf{n}_speed_fb", demo_object: "analog-input,1{n}", deadband: 0.5, heartbeat: 30 }
 
 monitor:
   - { object: "analog-value,10", name: "Output Frequency", signal: output_freq }

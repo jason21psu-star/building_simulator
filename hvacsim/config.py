@@ -63,7 +63,7 @@ def _substitute(obj: Any, values: Dict[str, Any]) -> Any:
     return obj
 
 
-def load_host_config(path: str) -> Dict[str, Any]:
+def load_host_config(path: str, require_points_file: bool = True) -> Dict[str, Any]:
     path_obj = Path(path)
     cfg = yaml.safe_load(path_obj.read_text()) or {}
     if "host" not in cfg or "instances" not in cfg:
@@ -75,6 +75,11 @@ def load_host_config(path: str) -> Dict[str, Any]:
         else:
             expanded.append(inst)
     cfg["instances"] = [resolve_instance(inst, path_obj.parent, i) for i, inst in enumerate(expanded)]
+    if cfg["host"].get("bas_points"):           # BAS points file, relative to the host config
+        points = (path_obj.parent / str(cfg["host"]["bas_points"])).resolve()
+        if require_points_file and not points.is_file():
+            raise ConfigError(f"{path}: host.bas_points file not found: {points}")
+        cfg["host"]["bas_points"] = str(points)
     validate(cfg)
     from . import navigation
     cfg["navigation"] = navigation.load(cfg, path_obj.parent)     # page tab order (docs/NAVIGATION_DESIGN.md)

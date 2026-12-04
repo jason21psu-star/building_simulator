@@ -6,8 +6,8 @@
 #
 #  Points list (as installed):
 #    BAS controller -> simulator : HW valve command      (simulator BO-1)
-#    simulator -> BAS controller : Fan amps, CT 0-10 A   (BAS object fan_amps_1, out of service)
-#    simulator -> BAS controller : Zone temperature      (BAS object zone_temp_1)
+#    simulator -> BAS controller : Fan amps, CT 0-10 A   (BAS object fan_amps, out of service)
+#    simulator -> BAS controller : Zone temperature      (BAS object zone_temp)
 #
 #  Change orders: add/remove entries under `commands`, `monitor` and
 #  `controller.writes`.  Available signals are listed at the bottom.
@@ -48,13 +48,13 @@ controller:
   writes:
     - name: Fan amps
       signal: fan_amps
-      object_name: "fan_amps_1"
+      object_name: "fan_amps"
       demo_object: "analog-input,{n}"
       deadband: 0.05                  # A
       heartbeat: 30                   # s, rewrite even if unchanged
     - name: Zone temp
       signal: space_temp
-      object_name: "zone_temp_1"
+      object_name: "zone_temp"
       demo_object: "analog-value,{n}"
       deadband: 0.1                   # F
       heartbeat: 30

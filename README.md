@@ -38,8 +38,8 @@ that network, the same way MS/TP devices sit behind a router:
 
 - The BAS discovers the router and every instance with a normal Who-Is.
 - The BAS network output writes `BO-1` of device 4010001 (or 4010002, …).
-- Each instance writes its values to the controller objects named in its
-  config, e.g. `fan_amps_1` and `zone_temp_1`.
+- Each instance writes its values to the controller objects named in the
+  BAS points file, e.g. `fan_amps_1` and `zone_temp_1` on station 1.
 
 ### Network numbers (important)
 
@@ -49,23 +49,44 @@ that network, the same way MS/TP devices sit behind a router:
 | `host.virtual_network` | Must be **unique in the whole BACnet internetwork**: different on every simulator host, and not used by any BAS router or MS/TP network. |
 
 
-## BAS point names end in `_1`
+## BAS point names: `configs/bas_points.csv`
 
 Every value the simulator writes into a BAS controller (Mode A sensors,
-statuses, amps, alarms) is found by **object name**, and that name always
-ends in `_1`, the way the ALC programming tool names a microblock:
-`ma_temp_1`, `sf2_status_1`, `pchwp2_amps_1`, `b1_alarm_1`, `fan_amps_1`.
+statuses, amps, alarms) is found by **object name**. The names are set in
+the host's **BAS points file**, one row per point, so the simulator works
+with any BAS vendor's naming:
 
-- Templates spell the full name (`object_name: "ma_temp_1"`). The plant
-  simulators generate their names from the CSV tags, and the simulator
-  adds `_1` to any name that doesn't already end in it.
-- Tables in this README and in `docs/` list plant and AHU points by their
-  **base name** (`pchwp2_amps`, `hw_remote_dp`). For a point the simulator
-  writes into the BAS, the object in the BAS program is that name plus `_1`.
-- Objects on the **simulator** devices keep their names: the field-wiring
-  terminals the BAS writes (`HWV_CMD`, `ma_dmpr`, `pchwp2_ss`), the
-  monitor points, and every vendor object list (drives, chillers, boilers),
-  which follow the manufacturers' manuals.
+```
+unit,signal,object_name,object,description
+AHU-1,ma_temp,ma_temp_1,,Mixed air temperature
+UH-1,fan_amps,fan_amps_1,,Fan motor current (CT)
+```
+
+- `host.bas_points` in the host YAML names the file. Station 1's file holds
+  the lab BAS's names, which end in `_1` (ALC's convention).
+- `unit` + `signal` identify the point; `object_name` is what the simulator
+  looks for. To use a fixed object ID instead of a name, fill in `object`
+  (`analog-input,7`; a spreadsheet quotes the comma for you).
+- Which controller a point goes to is **not** in this file: it stays in the
+  YAML (`controller:`), `vav_schedule.csv` and the plant CSVs.
+- **After adding equipment**, refresh the file. Names already in it are kept;
+  new points are added with their base name, ready to edit:
+
+  ```bash
+  python -m hvacsim configs/station-1.yaml --export-bas-points configs/bas_points.csv
+  ```
+
+- A point with no row uses its **base name** (`ma_temp`, `pchwp2_amps`); the
+  host logs it once and the unit page tags it "not in points file". With no
+  file at all, every point uses its base name.
+- A row whose unit is on the host but whose signal isn't one of that unit's
+  points stops the host with the row number (a typo). Rows for units that
+  aren't on the host (commented out of the YAML) are skipped with a warning.
+- Tables in this README and in `docs/` list points by their **base name**.
+- Objects on the **simulator** devices aren't in this file and keep their
+  names: the field-wiring terminals the BAS writes (`HWV_CMD`, `ma_dmpr`,
+  `pchwp2_ss`), the monitor points, and every vendor object list (drives,
+  chillers, boilers), which follow the manufacturers' manuals.
 
 ## Equipment available
 
@@ -250,8 +271,8 @@ will reuse them.
 | Direction | Object | Name | Notes |
 |---|---|---|---|
 | BAS → sim | sim `BO-1` | HWV_CMD | Commandable, 16-level priority array, relinquish default = Closed |
-| sim → BAS | object named `fan_amps_1` | Fan amps | 0-10 A scaled value. The input must be Out_Of_Service |
-| sim → BAS | object named `zone_temp_1` | Zone temp | °F |
+| sim → BAS | object named `fan_amps_1` (station 1; set in `bas_points.csv`) | Fan amps | 0-10 A scaled value. The input must be Out_Of_Service |
+| sim → BAS | object named `zone_temp_1` (station 1) | Zone temp | °F |
 | read-only | sim `AV-101…107`, `BV-101…102` | Monitor points | True space temp, pipe temp, coil temp, valve %, motor amps, heat output, OAT, aquastat, fan running |
 
 Writes happen **on change** (deadband 0.05 A / 0.1 °F) and on a **30 s

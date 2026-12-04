@@ -618,6 +618,8 @@ class ControllerWrite:
     priority: Optional[int] = None
     name: str = ""
     demo_object: Optional[str] = None       # object type/id the demo controller creates
+    base_name: Optional[str] = None         # the template / plant name, before the BAS points file
+    in_points_file: Optional[bool] = None   # None: the host has no BAS points file
     # runtime status
     objid: Optional[ObjectIdentifier] = None
     found_by: str = ""
@@ -650,20 +652,6 @@ def controller_address(address: Optional[str], ip_network: int) -> Optional[str]
     return f"{ip_network}:{text}"
 
 
-ALC_NAME_SUFFIX = "_1"
-
-
-def alc_name(name: str) -> str:
-    """BACnet object name of a point in a BAS controller.
-
-    Every point the simulator writes into a BAS controller is named with a
-    trailing _1, the way the ALC programming tool names a microblock's
-    first instance (ma_temp -> ma_temp_1).  Names that already end in _1
-    are unchanged, so templates may spell the full name.
-    """
-    return name if name.endswith(ALC_NAME_SUFFIX) else name + ALC_NAME_SUFFIX
-
-
 @dataclass
 class ControllerLink:
     """Pushes model signals into the controller's out-of-service inputs."""
@@ -683,15 +671,21 @@ class ControllerLink:
     _last_resolve: float = 0.0
 
     @classmethod
-    def from_config(cls, app, model, cfg: Dict[str, Any], directory: NameDirectory, ip_network: int) -> "ControllerLink":
+    def from_config(cls, app, model, cfg: Dict[str, Any], directory: NameDirectory, ip_network: int,
+                    unit: str = "", points_file=None) -> "ControllerLink":
+        """points_file: the host's BAS points file (hvacsim/bas_points.py), which names each point."""
+        from .bas_points import resolve
         points = []
         for w in cfg.get("writes", []) or []:
             model.signal_def(w["signal"])  # validate
-            fixed = parse_objid(w["object"]) if w.get("object") else None
+            object_name, obj, in_file = resolve(w, unit, points_file)
+            fixed = parse_objid(obj) if obj else None
             pt = ControllerWrite(
                 signal=w["signal"],
-                object_name=alc_name(w["object_name"]) if w.get("object_name") else None,
-                fixed_objid=None if w.get("object_name") else fixed,
+                object_name=object_name,
+                fixed_objid=fixed if (in_file and obj) or not object_name else None,
+                base_name=w.get("object_name") or None,
+                in_points_file=in_file,
                 deadband=float(w.get("deadband", 0.1)),
                 heartbeat=float(w.get("heartbeat", 60.0)),
                 priority=w.get("priority"),
@@ -846,6 +840,7 @@ class ControllerLink:
             "points": [
                 {
                     "name": p.name, "signal": p.signal, "object_name": p.object_name,
+                    "base_name": p.base_name, "in_points_file": p.in_points_file,
                     "object": objid_text(p.objid), "found_by": p.found_by,
                     "priority": p.priority, "last_value": p.last_value, "ok": p.ok,
                     "writes": p.writes, "errors": p.errors, "last_error": p.last_error,

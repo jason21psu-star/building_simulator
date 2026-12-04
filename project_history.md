@@ -203,6 +203,20 @@ device 4010000.
 - Trainees have started writing ALC programs against the simulator.
 - Work is committed to a branch for the owner's review, then merged to `main`.
 
+### Vendor neutral (2026-12-04, `docs/BAS_POINTS_DESIGN.md`)
+
+- **"ALC" became "BAS"** in the code, web page, configs and docs, so the
+  simulator assumes no controls vendor. This history keeps "ALC" where it
+  describes what happened.
+  - `mockalc.py` was renamed `mockbas.py`;
+  - `tools/mock_alc.py` was renamed `tools/mock_bas.py`.
+- **BAS point names are set in `configs/bas_points.csv`** (one row per
+  point), replacing the built-in `_1` rule above.
+  - Station 1's file keeps the `_1` names.
+  - Refresh it after adding equipment with `--export-bas-points`.
+- **Unit heaters renamed** `UH-1`, `UH-2` (were `UH-1-SIM`, `UH-2-SIM`).
+  These are also their BACnet device names.
+
 ---
 
 ## 5. Moving to the new account

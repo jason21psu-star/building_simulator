@@ -24,7 +24,7 @@ from bacpypes3.local.oos import OutOfService
 from bacpypes3.pdu import Address
 from bacpypes3.primitivedata import ObjectIdentifier, Real
 
-from .bacnet_io import _device, alc_name, describe_error, objid_text, parse_objid
+from .bacnet_io import _device, describe_error, objid_text, parse_objid
 
 
 class OOSAnalogInput(OutOfService, AnalogInputObject):
@@ -207,7 +207,7 @@ class VavDemoLogic:
                 return
             self.address = str(i_ams[0].pduSource)
         v = lambda n: m.value(n) or 0.0
-        t, adj, flow = v("zone_temp_1"), v("stpt_adj_1"), v("airflow_1")
+        t, adj, flow = v("zone_temp"), v("stpt_adj"), v("airflow")
         clg, htg = 75.0 + adj, 70.0 + adj
         mn, mx = 0.3 * self.box_max, self.box_max
         if t > clg:
@@ -215,7 +215,7 @@ class VavDemoLogic:
         else:
             sp = mn
         self.dmpr = max(0.0, min(100.0, self.dmpr + 0.02 * (sp - flow)))
-        if t < htg and v("da_temp_1") < 95.0:
+        if t < htg and v("da_temp") < 95.0:
             self.rh = min(100.0, self.rh + 1.0 * (htg - t) + 0.2)
         else:
             self.rh = max(0.0, self.rh - 1.0)
@@ -244,11 +244,18 @@ class MockController:
         self.outputs: List[Dict[str, Any]] = []
         self.logics: List[Any] = []
         self._next_av = 100
+        self.aliases: Dict[str, str] = {}       # base name (what the demo logic asks for) -> object name
 
     # ----- objects ------------------------------------------------------
 
-    def add_point(self, object_name: str, objid: Optional[str], units: str = "noUnits") -> None:
-        """Create an object; a missing or already-used object id gets the next free instance."""
+    def add_point(self, object_name: str, objid: Optional[str], units: str = "noUnits",
+                  alias: Optional[str] = None) -> None:
+        """Create an object; a missing or already-used object id gets the next free instance.
+
+        alias: the point's base name (ma_temp), so the demo logic finds it whatever
+        the BAS points file calls it (ma_temp_1)."""
+        if alias and alias != object_name:
+            self.aliases[alias] = object_name
         if object_name in self.app.objectName:
             return
         oid = parse_objid(objid or "analog-value,1000")
@@ -285,8 +292,10 @@ class MockController:
                              "label": label, "address": None, "status": "", "every": max(1, int(every))})
 
     def value(self, object_name: str) -> Any:
-        """Present value of a point, by base name or full BAS name (ma_temp or ma_temp_1)."""
-        obj = self.app.objectName.get(alc_name(object_name))
+        """Present value of a point, by object name or base name (ma_temp_1 or ma_temp)."""
+        obj = self.app.objectName.get(object_name)
+        if obj is None and object_name in self.aliases:
+            obj = self.app.objectName.get(self.aliases[object_name])
         if obj is None:
             return None
         pv = obj.presentValue

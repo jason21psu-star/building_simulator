@@ -19,9 +19,11 @@ import asyncio
 import logging
 import time
 from collections import deque
+from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-from . import bacnet_io, connections, navigation
+from . import bacnet_io, bas_points, connections, navigation
+from .bas_points import PointsFile
 from .config import load_host_config
 from .models import MODELS
 
@@ -46,7 +48,8 @@ class UnitSim:
         self.commands, self.params = bacnet_io.add_command_points(self.app, self.model, inst.get("commands"))
         self.monitors = bacnet_io.add_monitor_points(self.app, self.model, inst.get("monitor"))
         self.link = bacnet_io.ControllerLink.from_config(
-            self.app, self.model, inst.get("controller") or {}, host.directory, host.ip_network)
+            self.app, self.model, inst.get("controller") or {}, host.directory, host.ip_network,
+            unit=self.name, points_file=host.bas_points)
         self.started_at = time.monotonic()
         self.weather: Optional["UnitSim"] = None          # host weather station feeding this unit
         self.served_by: Optional["UnitSim"] = None        # AHU whose duct this unit sits in
@@ -171,6 +174,8 @@ class Host:
         self.step_s = float(h.get("step", 0.1))
         self.paused = False
         self.directory = bacnet_io.NameDirectory()
+        # object names the simulator looks up in the BAS (docs/BAS_POINTS_DESIGN.md); None: base names
+        self.bas_points = PointsFile.load(Path(h["bas_points"])) if h.get("bas_points") else None
         self.sim_time = 0.0
         self.utility_ok = True              # utility power (host wide; the plant's UPS keeps some loads)
         self.restore_at: Optional[float] = None
@@ -187,7 +192,27 @@ class Host:
         self.nav = navigation.Navigation(self.units, cfg.get("navigation"), config_order)   # page order, systems
         self.gen = self._link_gen()
         self.modbus = self._make_modbus()
+        self.mocks: List[Any] = []
+        try:
+            self._check_bas_points()
+        except Exception:
+            self.close()
+            raise
         self.mocks = self._build_demo_controllers() if (demo and demo_controllers) else []
+
+    def _check_bas_points(self) -> None:
+        """Rows naming no point stop the host; points with no row are reported once (design Q4, Q5)."""
+        if self.bas_points is None:
+            return
+        absent = self.bas_points.check_unused(u.name for u in self.units)
+        if absent:
+            log.warning("%s: rows for unit(s) not on this host are skipped: %s",
+                        self.bas_points.path.name, ", ".join(absent))
+        missing = [f"{u.name} {p.signal}" for u in self.units for link in u.all_links()
+                   for p in link.points if p.in_points_file is False]
+        if missing:
+            log.warning("%s: %d point(s) have no row and use their base name: %s%s", self.bas_points.path.name,
+                        len(missing), ", ".join(missing[:20]), " ..." if len(missing) > 20 else "")
 
     def _make_unit(self, inst: Dict[str, Any]):
         if inst["equipment"].get("type") in PLANT_TYPES:
@@ -290,7 +315,9 @@ class Host:
                 for link in unit.all_links():
                     mock = mock_for(link.device_instance)
                     for pt in link.points:
-                        mock.add_point(pt.object_name, pt.demo_object, unit.model.signal_def(pt.signal).units)
+                        mock.add_point(pt.object_name or f"{unit.name}_{pt.signal}",
+                                       bacnet_io.objid_text(pt.fixed_objid) or pt.demo_object,
+                                       unit.model.signal_def(pt.signal).units, alias=pt.base_name)
                 if (unit.cfg.get("plant") or {}).get("demo_logic", True) and unit.links:
                     first = mock_for(next(iter(unit.links)))
                     cls = {"hw_plant": HwPlantDemoLogic, "gen_plant": GenPlantDemoLogic}.get(unit.model.TYPE, PlantDemoLogic)
@@ -304,9 +331,9 @@ class Host:
             zone_name = None
             for pt in unit.link.points:
                 name = pt.object_name or f"{unit.name}_{pt.signal}"
-                objid = pt.demo_object or bacnet_io.objid_text(pt.fixed_objid)
+                objid = bacnet_io.objid_text(pt.fixed_objid) or pt.demo_object
                 units = unit.model.signal_def(pt.signal).units
-                mock.add_point(name, objid, units)
+                mock.add_point(name, objid, units, alias=pt.base_name)
                 if pt.signal == "space_temp":
                     zone_name = name
             if demo_cfg.get("logic") == "ahu":
@@ -474,6 +501,20 @@ async def amain(args: argparse.Namespace) -> None:
         host.close()
 
 
+def export_bas_points(config: str, out: str) -> str:
+    """Write the BAS points file for a host: every point, existing names kept."""
+    cfg = load_host_config(config, require_points_file=False)
+    cfg["host"].pop("bas_points", None)          # base names; the existing file is merged in by export()
+
+    async def run() -> str:
+        host = Host(cfg, demo=True, demo_controllers=False)
+        try:
+            return bas_points.export(host, Path(out))
+        finally:
+            host.close()
+    return asyncio.run(run())
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description="HVAC equipment training simulator host")
     ap.add_argument("config", help="host YAML file")
@@ -484,8 +525,15 @@ def main() -> None:
     ap.add_argument("--speed", type=float, help="time acceleration factor")
     ap.add_argument("--demo", action="store_true",
                     help="no network: run mock BAS controllers on an in-process network")
+    ap.add_argument("--export-bas-points", metavar="CSV",
+                    help="write every point the simulator writes into the BAS to this CSV, keeping the "
+                         "names already in it, then exit (docs/BAS_POINTS_DESIGN.md)")
     ap.add_argument("-v", "--verbose", action="store_true")
     args = ap.parse_args()
+    if args.export_bas_points:
+        logging.basicConfig(level=logging.ERROR)
+        print(export_bas_points(args.config, args.export_bas_points))
+        return
     logging.basicConfig(level=logging.DEBUG if args.verbose else logging.INFO,
                         format="%(asctime)s %(name)s %(levelname)s %(message)s")
     try:

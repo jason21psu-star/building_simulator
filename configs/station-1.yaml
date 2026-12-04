@@ -24,6 +24,8 @@ host:
   ip_network: 2400                    # BACnet network number of the lab IP network:
                                       #   MUST match the number the BAS uses
   virtual_network: 5001               # MUST be unique in the whole BACnet internetwork
+  bas_points: bas_points.csv          # object names the simulator looks up in the BAS controllers
+                                      #   (station 1: the lab BAS's _1 names); docs/BAS_POINTS_DESIGN.md
   location: Training Lab
   weather: WX-1                       # weather station shared by every instance on this host
   speed: 1.0                          # 1.0 = real time
@@ -42,7 +44,7 @@ instances:
     template: templates/hw_unit_heater.yaml
     device_instance: 4010001
     mac: 1                            # address on the virtual network (1-254)
-    vars: { n: 1 }                    # demo object IDs (BAS points: fan_amps_1, zone_temp_1)
+    vars: { n: 1 }                    # demo object IDs
     controller:
       device_instance: 240104         # <-- BAS controller device ID (trainee design)
       # address: 192.168.70.20        # optional: skip Who-Is
@@ -54,7 +56,7 @@ instances:
     template: templates/hw_unit_heater.yaml
     device_instance: 4010002
     mac: 2
-    vars: { n: 2 }                    # demo object IDs (BAS points: fan_amps_1, zone_temp_1)
+    vars: { n: 2 }                    # demo object IDs
     controller:
       device_instance: 240105         # same controller as UH-1, or a different one
     ats: ATS-4
@@ -74,7 +76,7 @@ instances:
     device_instance: 4010012
     mac: 12
     ats: ATS-4
-    vars: { n: 2 }                    # sf2_status_1, sf2_fault_1, sf2_speed_fb_1
+    vars: { n: 2 }                    # sf2_status, sf2_fault, sf2_speed_fb
     controller:
       device_instance: 240110
 
@@ -83,7 +85,7 @@ instances:
     device_instance: 4010013
     mac: 13
     ats: ATS-4
-    vars: { n: 3 }                    # sf3_status_1, sf3_fault_1, sf3_speed_fb_1
+    vars: { n: 3 }                    # sf3_status, sf3_fault, sf3_speed_fb
     controller:
       device_instance: 240111
 
@@ -101,8 +103,8 @@ instances:
     controller:
       device_instance: 240107         # <-- BAS AHU controller device ID (trainee design)
       add_writes:
-        - { signal: doas_temp, object_name: "doas_temp_1", demo_object: "analog-input,19", deadband: 0.1, heartbeat: 30 }
-        - { signal: doas_dmpr_es, object_name: "doas_dmpr_es_1", demo_object: "binary-input,10", heartbeat: 30 }
+        - { signal: doas_temp, object_name: "doas_temp", demo_object: "analog-input,19", deadband: 0.1, heartbeat: 30 }
+        - { signal: doas_dmpr_es, object_name: "doas_dmpr_es", demo_object: "binary-input,10", heartbeat: 30 }
     chw_from: CHP-1                   # cooling coil fed by the chilled water plant ...
     chw_branch: EAST                  # ... on the East riser (chw_branches.csv tag)
     hw_from: HWP-1                    # preheat + heating coils fed by the hot water plant ...

@@ -1,0 +1,296 @@
+"# BAS points: the object names the simulator looks up in the BAS controllers. Edit object_name, or set object to a fixed object ID such as analog-input,7. After adding equipment, refresh with: python -m hvacsim HOST.yaml --export-bas-points THIS-FILE"
+unit,signal,object_name,object,description
+GEN-PLANT-1,ats1_norm_pos,ats1_norm_pos_1,,ATS-1 normal position contact (closed = on normal)
+GEN-PLANT-1,ats1_emer_pos,ats1_emer_pos_1,,ATS-1 emergency position contact (closed = on emergency)
+GEN-PLANT-1,ats2_norm_pos,ats2_norm_pos_1,,ATS-2 normal position contact (closed = on normal)
+GEN-PLANT-1,ats2_emer_pos,ats2_emer_pos_1,,ATS-2 emergency position contact (closed = on emergency)
+GEN-PLANT-1,ats3_norm_pos,ats3_norm_pos_1,,ATS-3 normal position contact (closed = on normal)
+GEN-PLANT-1,ats3_emer_pos,ats3_emer_pos_1,,ATS-3 emergency position contact (closed = on emergency)
+GEN-PLANT-1,ats4_norm_pos,ats4_norm_pos_1,,ATS-4 normal position contact (closed = on normal)
+GEN-PLANT-1,ats4_emer_pos,ats4_emer_pos_1,,ATS-4 emergency position contact (closed = on emergency)
+GEN-PLANT-1,utility_avail,utility_avail_1,,Utility available (closed = available)
+GEN-PLANT-1,gen_running,gen_running_1,,Generator(s) running (closed = running)
+GEN-PLANT-1,load_shed,load_shed_1,,Load shed signal from the paralleling master (closed = shedding)
+DOAS-1,oa_flow,oa_flow_1,,Supply airflow station
+DOAS-1,whl_lat,whl_lat_1,,Wheel leaving air temp (supply side)
+DOAS-1,cc_lat,cc_lat_1,,Cooling coil leaving air temp
+DOAS-1,sa_temp,sa_temp_1,,Supply air temp
+DOAS-1,sa_rh,sa_rh_1,,Supply air humidity
+DOAS-1,sa_static,sa_static_1,,Supply duct static pressure
+DOAS-1,ea_temp,ea_temp_1,,Exhaust air temp (entering the wheel)
+DOAS-1,ea_rh,ea_rh_1,,Exhaust air humidity
+DOAS-1,ex_lat,ex_lat_1,,Exhaust air leaving the wheel
+DOAS-1,oaf_dp,oaf_dp_1,,OA filter differential pressure
+DOAS-1,eaf_dp,eaf_dp_1,,EA filter differential pressure
+DOAS-1,whl_dp,whl_dp_1,,Wheel exhaust-side differential pressure
+DOAS-1,sf_amps,sf_amps_1,,SF CT amps (0-30 A)
+DOAS-1,sf_vfd_fb,sf_vfd_fb_1,,"SF VFD feedback (AO1, % of 10 V)"
+DOAS-1,ef_amps,ef_amps_1,,EF CT amps (0-30 A)
+DOAS-1,ef_vfd_fb,ef_vfd_fb_1,,"EF VFD feedback (AO1, % of 10 V)"
+DOAS-1,whl_amps,whl_amps_1,,Wheel CT amps (0-30 A)
+DOAS-1,ph_lat,ph_lat_1,,Preheat leaving air temp (entering the wheel)
+DOAS-1,oa_dmpr_es,oa_dmpr_es_1,,OA damper end switch (closed = proven open)
+DOAS-1,ea_dmpr_es,ea_dmpr_es_1,,EA damper end switch (closed = proven open)
+DOAS-1,whl_rot,whl_rot_1,,Wheel rotation sensor (closed = turning)
+DOAS-1,frz_stat,frz_stat_1,,Freezestat contact (closed = normal)
+DOAS-1,sa_smoke,sa_smoke_1,,SA smoke detector contact (closed = normal)
+DOAS-1,sf_vfd_flt,sf_vfd_flt_1,,SF VFD fault (RO3 closed = healthy)
+DOAS-1,ef_vfd_flt,ef_vfd_flt_1,,EF VFD fault (RO3 closed = healthy)
+DOAS-1,whl_vfd_flt,whl_vfd_flt_1,,Wheel VFD fault (RO3 closed = healthy)
+AHU-1,ma_temp,ma_temp_1,,"Mixed air temp (averaging, after preheat)"
+AHU-1,pf_dp,pf_dp_1,,Prefilter differential pressure
+AHU-1,ra_co2,ra_co2_1,,Return air CO2
+AHU-1,ra_rh,ra_rh_1,,Return air humidity
+AHU-1,ra_temp,ra_temp_1,,Return air temp
+AHU-1,sa_rh,sa_rh_1,,Supply air humidity
+AHU-1,sa_static,sa_static_1,,Supply duct static pressure
+AHU-1,sa_temp,sa_temp_1,,Supply air temp
+AHU-1,rf_amps,rf_amps_1,,RF CT amps (0-30 A)
+AHU-1,rf_vfd_fb,rf_vfd_fb_1,,"RF VFD feedback (AO1, % of 10 V)"
+AHU-1,sf1_amps,sf1_amps_1,,SF-1 CT amps (0-30 A)
+AHU-1,sf2_amps,sf2_amps_1,,SF-2 CT amps (0-30 A)
+AHU-1,sf3_amps,sf3_amps_1,,SF-3 CT amps (0-30 A)
+AHU-1,sf4_amps,sf4_amps_1,,SF-4 CT amps (0-30 A)
+AHU-1,sf1_vfd_fb,sf1_vfd_fb_1,,"SF-1 VFD feedback (AO1, % of 10 V)"
+AHU-1,sf2_vfd_fb,sf2_vfd_fb_1,,"SF-2 VFD feedback (AO1, % of 10 V)"
+AHU-1,sf3_vfd_fb,sf3_vfd_fb_1,,"SF-3 VFD feedback (AO1, % of 10 V)"
+AHU-1,sf4_vfd_fb,sf4_vfd_fb_1,,"SF-4 VFD feedback (AO1, % of 10 V)"
+AHU-1,frz_stat,frz_stat_1,,Freezestat contact (closed = normal)
+AHU-1,hi_static,hi_static_1,,High static switch contact (closed = normal)
+AHU-1,ra_smoke,ra_smoke_1,,RA smoke detector contact (closed = normal)
+AHU-1,sa_smoke,sa_smoke_1,,SA smoke detector contact (closed = normal)
+AHU-1,rf_vfd_flt,rf_vfd_flt_1,,RF VFD fault (RO3 closed = healthy)
+AHU-1,sf1_vfd_flt,sf1_vfd_flt_1,,SF-1 VFD fault (RO3 closed = healthy)
+AHU-1,sf2_vfd_flt,sf2_vfd_flt_1,,SF-2 VFD fault (RO3 closed = healthy)
+AHU-1,sf3_vfd_flt,sf3_vfd_flt_1,,SF-3 VFD fault (RO3 closed = healthy)
+AHU-1,sf4_vfd_flt,sf4_vfd_flt_1,,SF-4 VFD fault (RO3 closed = healthy)
+AHU-1,doas_temp,doas_temp_1,,DOAS air entering the mixing plenum
+AHU-1,doas_dmpr_es,doas_dmpr_es_1,,DOAS air damper end switch (closed = proven open)
+UH-1,fan_amps,fan_amps_1,,"CT transducer reading, scaled 0-10 A"
+UH-1,space_temp,zone_temp_1,,Space temperature (sensor reading)
+UH-2,fan_amps,fan_amps_1,,"CT transducer reading, scaled 0-10 A"
+UH-2,space_temp,zone_temp_1,,Space temperature (sensor reading)
+SF-2-VFD,ro2,sf2_status_1,,RO2 contact closed
+SF-2-VFD,ro3,sf2_fault_1,,RO3 contact closed
+SF-2-VFD,ao1_pct,sf2_speed_fb_1,,"AO1 output, % of 10 V"
+SF-3-VFD,m1,sf3_status_1,,M1-M2 contact closed (H2-01)
+SF-3-VFD,mb,sf3_fault_1,,"MB-MC contact closed (N.C., opens on fault)"
+SF-3-VFD,fm_pct,sf3_speed_fb_1,,"FM output, % of 10 V"
+VAV-1,zone_temp_1,zone_temp_1,,Zone temperature
+VAV-1,da_temp_1,da_temp_1,,Discharge air temperature
+VAV-1,airflow_1,airflow_1,,Airflow (flow cross)
+VAV-1,stpt_adj_1,stpt_adj_1,,Setpoint adjust offset
+VAV-1,zone_humid_1,zone_humid_1,,Zone humidity
+VAV-1,override_1,override_1,,Override button (momentary)
+VAV-2,zone_temp_1,zone_temp_1,,Zone temperature
+VAV-2,da_temp_1,da_temp_1,,Discharge air temperature
+VAV-2,airflow_1,airflow_1,,Airflow (flow cross)
+VAV-2,stpt_adj_1,stpt_adj_1,,Setpoint adjust offset
+VAV-2,zone_humid_1,zone_humid_1,,Zone humidity
+VAV-2,override_1,override_1,,Override button (momentary)
+VAV-3,zone_temp_1,zone_temp_1,,Zone temperature
+VAV-3,da_temp_1,da_temp_1,,Discharge air temperature
+VAV-3,airflow_1,airflow_1,,Airflow (flow cross)
+VAV-3,stpt_adj_1,stpt_adj_1,,Setpoint adjust offset
+VAV-3,zone_humid_1,zone_humid_1,,Zone humidity
+VAV-3,override_1,override_1,,Override button (momentary)
+VAV-4,zone_temp_1,zone_temp_1,,Zone temperature
+VAV-4,da_temp_1,da_temp_1,,Discharge air temperature
+VAV-4,airflow_1,airflow_1,,Airflow (flow cross)
+VAV-4,stpt_adj_1,stpt_adj_1,,Setpoint adjust offset
+VAV-4,zone_humid_1,zone_humid_1,,Zone humidity
+VAV-4,override_1,override_1,,Override button (momentary)
+VAV-5,zone_temp_1,zone_temp_1,,Zone temperature
+VAV-5,da_temp_1,da_temp_1,,Discharge air temperature
+VAV-5,airflow_1,airflow_1,,Airflow (flow cross)
+VAV-5,stpt_adj_1,stpt_adj_1,,Setpoint adjust offset
+VAV-5,zone_humid_1,zone_humid_1,,Zone humidity
+VAV-5,override_1,override_1,,Override button (momentary)
+VAV-6,zone_temp_1,zone_temp_1,,Zone temperature
+VAV-6,da_temp_1,da_temp_1,,Discharge air temperature
+VAV-6,airflow_1,airflow_1,,Airflow (flow cross)
+VAV-6,stpt_adj_1,stpt_adj_1,,Setpoint adjust offset
+VAV-6,zone_humid_1,zone_humid_1,,Zone humidity
+VAV-6,override_1,override_1,,Override button (momentary)
+CHP-1,ch1_chw_vlv_open,ch1_chw_vlv_open_1,,CH-1 CHW isolation valve open end switch (closed = open)
+CHP-1,ch1_chw_vlv_closed,ch1_chw_vlv_closed_1,,CH-1 CHW isolation valve closed end switch (closed = closed)
+CHP-1,ch1_cw_vlv_open,ch1_cw_vlv_open_1,,CH-1 CW isolation valve open end switch (closed = open)
+CHP-1,ch1_cw_vlv_closed,ch1_cw_vlv_closed_1,,CH-1 CW isolation valve closed end switch (closed = closed)
+CHP-1,ch1_chw_flow,ch1_chw_flow_1,,CH-1 evaporator flow meter
+CHP-1,ch1_cw_flow,ch1_cw_flow_1,,CH-1 condenser flow meter
+CHP-1,ch2_chw_vlv_open,ch2_chw_vlv_open_1,,CH-2 CHW isolation valve open end switch (closed = open)
+CHP-1,ch2_chw_vlv_closed,ch2_chw_vlv_closed_1,,CH-2 CHW isolation valve closed end switch (closed = closed)
+CHP-1,ch2_cw_vlv_open,ch2_cw_vlv_open_1,,CH-2 CW isolation valve open end switch (closed = open)
+CHP-1,ch2_cw_vlv_closed,ch2_cw_vlv_closed_1,,CH-2 CW isolation valve closed end switch (closed = closed)
+CHP-1,ch2_chw_flow,ch2_chw_flow_1,,CH-2 evaporator flow meter
+CHP-1,ch2_cw_flow,ch2_cw_flow_1,,CH-2 condenser flow meter
+CHP-1,ch3_chw_vlv_open,ch3_chw_vlv_open_1,,CH-3 CHW isolation valve open end switch (closed = open)
+CHP-1,ch3_chw_vlv_closed,ch3_chw_vlv_closed_1,,CH-3 CHW isolation valve closed end switch (closed = closed)
+CHP-1,ch3_cw_vlv_open,ch3_cw_vlv_open_1,,CH-3 CW isolation valve open end switch (closed = open)
+CHP-1,ch3_cw_vlv_closed,ch3_cw_vlv_closed_1,,CH-3 CW isolation valve closed end switch (closed = closed)
+CHP-1,ch3_chw_flow,ch3_chw_flow_1,,CH-3 evaporator flow meter
+CHP-1,ch3_cw_flow,ch3_cw_flow_1,,CH-3 condenser flow meter
+CHP-1,pchwp1_amps,pchwp1_amps_1,,PCHWP-1 CT amps (0-100 A)
+CHP-1,pchwp1_vfd_fb,pchwp1_vfd_fb_1,,"PCHWP-1 VFD speed feedback (AO1, % of 10 V)"
+CHP-1,pchwp1_vfd_flt,pchwp1_vfd_flt_1,,PCHWP-1 VFD fault (RO3 closed = healthy)
+CHP-1,pchwp2_amps,pchwp2_amps_1,,PCHWP-2 CT amps (0-100 A)
+CHP-1,pchwp2_vfd_fb,pchwp2_vfd_fb_1,,"PCHWP-2 VFD speed feedback (AO1, % of 10 V)"
+CHP-1,pchwp2_vfd_flt,pchwp2_vfd_flt_1,,PCHWP-2 VFD fault (RO3 closed = healthy)
+CHP-1,pchwp3_amps,pchwp3_amps_1,,PCHWP-3 CT amps (0-100 A)
+CHP-1,pchwp3_vfd_fb,pchwp3_vfd_fb_1,,"PCHWP-3 VFD speed feedback (AO1, % of 10 V)"
+CHP-1,pchwp3_vfd_flt,pchwp3_vfd_flt_1,,PCHWP-3 VFD fault (RO3 closed = healthy)
+CHP-1,pchws_temp,pchws_temp_1,,Primary CHW supply header temp
+CHP-1,pchwr_temp,pchwr_temp_1,,Primary CHW return header temp
+CHP-1,pchw_flow,pchw_flow_1,,Primary CHW total flow (supply header meter)
+CHP-1,cws_temp,cws_temp_1,,Condenser water supply header temp
+CHP-1,cwr_temp,cwr_temp_1,,Condenser water return header temp
+CHP-1,utility_power,utility_power_1,,"Utility power status (phase monitor / ATS normal, closed = normal)"
+CHP-1,schwp1_amps,schwp1_amps_1,,SCHWP-1 CT amps (0-150 A)
+CHP-1,schwp1_vfd_fb,schwp1_vfd_fb_1,,"SCHWP-1 VFD speed feedback (AO1, % of 10 V)"
+CHP-1,schwp1_vfd_flt,schwp1_vfd_flt_1,,SCHWP-1 VFD fault (RO3 closed = healthy)
+CHP-1,schwp2_amps,schwp2_amps_1,,SCHWP-2 CT amps (0-150 A)
+CHP-1,schwp2_vfd_fb,schwp2_vfd_fb_1,,"SCHWP-2 VFD speed feedback (AO1, % of 10 V)"
+CHP-1,schwp2_vfd_flt,schwp2_vfd_flt_1,,SCHWP-2 VFD fault (RO3 closed = healthy)
+CHP-1,schwp3_amps,schwp3_amps_1,,SCHWP-3 CT amps (0-150 A)
+CHP-1,schwp3_vfd_fb,schwp3_vfd_fb_1,,"SCHWP-3 VFD speed feedback (AO1, % of 10 V)"
+CHP-1,schwp3_vfd_flt,schwp3_vfd_flt_1,,SCHWP-3 VFD fault (RO3 closed = healthy)
+CHP-1,schws_temp,schws_temp_1,,Secondary CHW supply temp
+CHP-1,schwr_temp,schwr_temp_1,,Secondary CHW return temp
+CHP-1,schw_flow,schw_flow_1,,Secondary CHW flow
+CHP-1,schw_dp,schw_dp_1,,Secondary plant DP (across secondary headers)
+CHP-1,cwp1_amps,cwp1_amps_1,,CWP-1 CT amps (0-200 A)
+CHP-1,cwp1_vfd_fb,cwp1_vfd_fb_1,,"CWP-1 VFD speed feedback (AO1, % of 10 V)"
+CHP-1,cwp1_vfd_flt,cwp1_vfd_flt_1,,CWP-1 VFD fault (RO3 closed = healthy)
+CHP-1,cwp2_amps,cwp2_amps_1,,CWP-2 CT amps (0-200 A)
+CHP-1,cwp2_vfd_fb,cwp2_vfd_fb_1,,"CWP-2 VFD speed feedback (AO1, % of 10 V)"
+CHP-1,cwp2_vfd_flt,cwp2_vfd_flt_1,,CWP-2 VFD fault (RO3 closed = healthy)
+CHP-1,cwp3_amps,cwp3_amps_1,,CWP-3 CT amps (0-200 A)
+CHP-1,cwp3_vfd_fb,cwp3_vfd_fb_1,,"CWP-3 VFD speed feedback (AO1, % of 10 V)"
+CHP-1,cwp3_vfd_flt,cwp3_vfd_flt_1,,CWP-3 VFD fault (RO3 closed = healthy)
+CHP-1,ct1_inlet_vlv_open,ct1_inlet_vlv_open_1,,CT-1 inlet valve open end switch (closed = open)
+CHP-1,ct1_inlet_vlv_closed,ct1_inlet_vlv_closed_1,,CT-1 inlet valve closed end switch (closed = closed)
+CHP-1,ct1_outlet_vlv_open,ct1_outlet_vlv_open_1,,CT-1 outlet valve open end switch (closed = open)
+CHP-1,ct1_outlet_vlv_closed,ct1_outlet_vlv_closed_1,,CT-1 outlet valve closed end switch (closed = closed)
+CHP-1,ct1_bypass_vlv_open,ct1_bypass_vlv_open_1,,CT-1 basin bypass valve open end switch (closed = open)
+CHP-1,ct1_bypass_vlv_closed,ct1_bypass_vlv_closed_1,,CT-1 basin bypass valve closed end switch (closed = closed)
+CHP-1,ct1_eq_vlv_open,ct1_eq_vlv_open_1,,CT-1 equalizer valve open end switch (closed = open)
+CHP-1,ct1_eq_vlv_closed,ct1_eq_vlv_closed_1,,CT-1 equalizer valve closed end switch (closed = closed)
+CHP-1,ct1_fan_amps,ct1_fan_amps_1,,CT-1 fan CT amps (0-100 A)
+CHP-1,ct1_fan_vfd_fb,ct1_fan_vfd_fb_1,,"CT-1 fan VFD feedback (AO1, % of 10 V)"
+CHP-1,ct1_fan_vfd_flt,ct1_fan_vfd_flt_1,,CT-1 fan VFD fault (RO3 closed = healthy)
+CHP-1,ct1_basin_temp,ct1_basin_temp_1,,CT-1 basin temp
+CHP-1,ct1_level_lo,ct1_level_lo_1,,CT-1 low level switch (closed = level normal)
+CHP-1,ct1_level_hi,ct1_level_hi_1,,CT-1 high level switch (closed = level normal)
+CHP-1,ct2_inlet_vlv_open,ct2_inlet_vlv_open_1,,CT-2 inlet valve open end switch (closed = open)
+CHP-1,ct2_inlet_vlv_closed,ct2_inlet_vlv_closed_1,,CT-2 inlet valve closed end switch (closed = closed)
+CHP-1,ct2_outlet_vlv_open,ct2_outlet_vlv_open_1,,CT-2 outlet valve open end switch (closed = open)
+CHP-1,ct2_outlet_vlv_closed,ct2_outlet_vlv_closed_1,,CT-2 outlet valve closed end switch (closed = closed)
+CHP-1,ct2_bypass_vlv_open,ct2_bypass_vlv_open_1,,CT-2 basin bypass valve open end switch (closed = open)
+CHP-1,ct2_bypass_vlv_closed,ct2_bypass_vlv_closed_1,,CT-2 basin bypass valve closed end switch (closed = closed)
+CHP-1,ct2_eq_vlv_open,ct2_eq_vlv_open_1,,CT-2 equalizer valve open end switch (closed = open)
+CHP-1,ct2_eq_vlv_closed,ct2_eq_vlv_closed_1,,CT-2 equalizer valve closed end switch (closed = closed)
+CHP-1,ct2_fan_amps,ct2_fan_amps_1,,CT-2 fan CT amps (0-100 A)
+CHP-1,ct2_fan_vfd_fb,ct2_fan_vfd_fb_1,,"CT-2 fan VFD feedback (AO1, % of 10 V)"
+CHP-1,ct2_fan_vfd_flt,ct2_fan_vfd_flt_1,,CT-2 fan VFD fault (RO3 closed = healthy)
+CHP-1,ct2_basin_temp,ct2_basin_temp_1,,CT-2 basin temp
+CHP-1,ct2_level_lo,ct2_level_lo_1,,CT-2 low level switch (closed = level normal)
+CHP-1,ct2_level_hi,ct2_level_hi_1,,CT-2 high level switch (closed = level normal)
+CHP-1,ct3_inlet_vlv_open,ct3_inlet_vlv_open_1,,CT-3 inlet valve open end switch (closed = open)
+CHP-1,ct3_inlet_vlv_closed,ct3_inlet_vlv_closed_1,,CT-3 inlet valve closed end switch (closed = closed)
+CHP-1,ct3_outlet_vlv_open,ct3_outlet_vlv_open_1,,CT-3 outlet valve open end switch (closed = open)
+CHP-1,ct3_outlet_vlv_closed,ct3_outlet_vlv_closed_1,,CT-3 outlet valve closed end switch (closed = closed)
+CHP-1,ct3_bypass_vlv_open,ct3_bypass_vlv_open_1,,CT-3 basin bypass valve open end switch (closed = open)
+CHP-1,ct3_bypass_vlv_closed,ct3_bypass_vlv_closed_1,,CT-3 basin bypass valve closed end switch (closed = closed)
+CHP-1,ct3_eq_vlv_open,ct3_eq_vlv_open_1,,CT-3 equalizer valve open end switch (closed = open)
+CHP-1,ct3_eq_vlv_closed,ct3_eq_vlv_closed_1,,CT-3 equalizer valve closed end switch (closed = closed)
+CHP-1,ct3_fan_amps,ct3_fan_amps_1,,CT-3 fan CT amps (0-100 A)
+CHP-1,ct3_fan_vfd_fb,ct3_fan_vfd_fb_1,,"CT-3 fan VFD feedback (AO1, % of 10 V)"
+CHP-1,ct3_fan_vfd_flt,ct3_fan_vfd_flt_1,,CT-3 fan VFD fault (RO3 closed = healthy)
+CHP-1,ct3_basin_temp,ct3_basin_temp_1,,CT-3 basin temp
+CHP-1,ct3_level_lo,ct3_level_lo_1,,CT-3 low level switch (closed = level normal)
+CHP-1,ct3_level_hi,ct3_level_hi_1,,CT-3 high level switch (closed = level normal)
+CHP-1,tk1_top_vlv_open,tk1_top_vlv_open_1,,TK-1 top isolation valve open end switch (closed = open)
+CHP-1,tk1_top_vlv_closed,tk1_top_vlv_closed_1,,TK-1 top isolation valve closed end switch (closed = closed)
+CHP-1,tk1_bot_vlv_open,tk1_bot_vlv_open_1,,TK-1 bottom isolation valve open end switch (closed = open)
+CHP-1,tk1_bot_vlv_closed,tk1_bot_vlv_closed_1,,TK-1 bottom isolation valve closed end switch (closed = closed)
+CHP-1,tk1_temp_01,tk1_temp_01_1,,TK-1 temp 1 of 10 (top)
+CHP-1,tk1_temp_02,tk1_temp_02_1,,TK-1 temp 2 of 10 (mid)
+CHP-1,tk1_temp_03,tk1_temp_03_1,,TK-1 temp 3 of 10 (mid)
+CHP-1,tk1_temp_04,tk1_temp_04_1,,TK-1 temp 4 of 10 (mid)
+CHP-1,tk1_temp_05,tk1_temp_05_1,,TK-1 temp 5 of 10 (mid)
+CHP-1,tk1_temp_06,tk1_temp_06_1,,TK-1 temp 6 of 10 (mid)
+CHP-1,tk1_temp_07,tk1_temp_07_1,,TK-1 temp 7 of 10 (mid)
+CHP-1,tk1_temp_08,tk1_temp_08_1,,TK-1 temp 8 of 10 (mid)
+CHP-1,tk1_temp_09,tk1_temp_09_1,,TK-1 temp 9 of 10 (mid)
+CHP-1,tk1_temp_10,tk1_temp_10_1,,TK-1 temp 10 of 10 (bottom)
+CHP-1,tk2_top_vlv_open,tk2_top_vlv_open_1,,TK-2 top isolation valve open end switch (closed = open)
+CHP-1,tk2_top_vlv_closed,tk2_top_vlv_closed_1,,TK-2 top isolation valve closed end switch (closed = closed)
+CHP-1,tk2_bot_vlv_open,tk2_bot_vlv_open_1,,TK-2 bottom isolation valve open end switch (closed = open)
+CHP-1,tk2_bot_vlv_closed,tk2_bot_vlv_closed_1,,TK-2 bottom isolation valve closed end switch (closed = closed)
+CHP-1,tk2_temp_01,tk2_temp_01_1,,TK-2 temp 1 of 10 (top)
+CHP-1,tk2_temp_02,tk2_temp_02_1,,TK-2 temp 2 of 10 (mid)
+CHP-1,tk2_temp_03,tk2_temp_03_1,,TK-2 temp 3 of 10 (mid)
+CHP-1,tk2_temp_04,tk2_temp_04_1,,TK-2 temp 4 of 10 (mid)
+CHP-1,tk2_temp_05,tk2_temp_05_1,,TK-2 temp 5 of 10 (mid)
+CHP-1,tk2_temp_06,tk2_temp_06_1,,TK-2 temp 6 of 10 (mid)
+CHP-1,tk2_temp_07,tk2_temp_07_1,,TK-2 temp 7 of 10 (mid)
+CHP-1,tk2_temp_08,tk2_temp_08_1,,TK-2 temp 8 of 10 (mid)
+CHP-1,tk2_temp_09,tk2_temp_09_1,,TK-2 temp 9 of 10 (mid)
+CHP-1,tk2_temp_10,tk2_temp_10_1,,TK-2 temp 10 of 10 (bottom)
+CHP-1,tk3_top_vlv_open,tk3_top_vlv_open_1,,TK-3 top isolation valve open end switch (closed = open)
+CHP-1,tk3_top_vlv_closed,tk3_top_vlv_closed_1,,TK-3 top isolation valve closed end switch (closed = closed)
+CHP-1,tk3_bot_vlv_open,tk3_bot_vlv_open_1,,TK-3 bottom isolation valve open end switch (closed = open)
+CHP-1,tk3_bot_vlv_closed,tk3_bot_vlv_closed_1,,TK-3 bottom isolation valve closed end switch (closed = closed)
+CHP-1,tk3_temp_01,tk3_temp_01_1,,TK-3 temp 1 of 10 (top)
+CHP-1,tk3_temp_02,tk3_temp_02_1,,TK-3 temp 2 of 10 (mid)
+CHP-1,tk3_temp_03,tk3_temp_03_1,,TK-3 temp 3 of 10 (mid)
+CHP-1,tk3_temp_04,tk3_temp_04_1,,TK-3 temp 4 of 10 (mid)
+CHP-1,tk3_temp_05,tk3_temp_05_1,,TK-3 temp 5 of 10 (mid)
+CHP-1,tk3_temp_06,tk3_temp_06_1,,TK-3 temp 6 of 10 (mid)
+CHP-1,tk3_temp_07,tk3_temp_07_1,,TK-3 temp 7 of 10 (mid)
+CHP-1,tk3_temp_08,tk3_temp_08_1,,TK-3 temp 8 of 10 (mid)
+CHP-1,tk3_temp_09,tk3_temp_09_1,,TK-3 temp 9 of 10 (mid)
+CHP-1,tk3_temp_10,tk3_temp_10_1,,TK-3 temp 10 of 10 (bottom)
+CHP-1,dcplr_flow,dcplr_flow_1,,"Decoupler / TES flow (+ charging, - discharging)"
+CHP-1,tes_cold_temp,tes_cold_temp_1,,TES cold header temp
+CHP-1,tes_warm_temp,tes_warm_temp_1,,TES warm header temp
+CHP-1,east_chw_remote_dp,chw_remote_dp_1,,EAST riser remote DP
+CHP-1,west_chw_remote_dp,chw_remote_dp_1,,WEST riser remote DP
+HWP-1,b1_alarm,b1_alarm_1,,B-1 alarm contacts (closed = alarm / lockout)
+HWP-1,b2_alarm,b2_alarm_1,,B-2 alarm contacts (closed = alarm / lockout)
+HWP-1,b3_alarm,b3_alarm_1,,B-3 alarm contacts (closed = alarm / lockout)
+HWP-1,phwp1_amps,phwp1_amps_1,,PHWP-1 CT amps (0-20 A)
+HWP-1,phwp1_vfd_fb,phwp1_vfd_fb_1,,"PHWP-1 VFD speed feedback (AO1, % of 10 V)"
+HWP-1,phwp1_vfd_flt,phwp1_vfd_flt_1,,PHWP-1 VFD fault (RO3 closed = healthy)
+HWP-1,phwp2_amps,phwp2_amps_1,,PHWP-2 CT amps (0-20 A)
+HWP-1,phwp2_vfd_fb,phwp2_vfd_fb_1,,"PHWP-2 VFD speed feedback (AO1, % of 10 V)"
+HWP-1,phwp2_vfd_flt,phwp2_vfd_flt_1,,PHWP-2 VFD fault (RO3 closed = healthy)
+HWP-1,phwp3_amps,phwp3_amps_1,,PHWP-3 CT amps (0-20 A)
+HWP-1,phwp3_vfd_fb,phwp3_vfd_fb_1,,"PHWP-3 VFD speed feedback (AO1, % of 10 V)"
+HWP-1,phwp3_vfd_flt,phwp3_vfd_flt_1,,PHWP-3 VFD fault (RO3 closed = healthy)
+HWP-1,utility_power,utility_power_1,,Utility power status (closed = normal)
+HWP-1,louver_open,louver_open_1,,Combustion air louver end switch (closed = open)
+HWP-1,gas_press_ok,gas_press_ok_1,,Building gas pressure switch (closed = normal)
+HWP-1,boiler_estop,boiler_estop_1,,"Boiler room emergency stop (closed = normal, open = pressed)"
+HWP-1,boiler_rm_temp,boiler_rm_temp_1,,Boiler room temp
+HWP-1,shwp1_amps,shwp1_amps_1,,SHWP-1 CT amps (0-50 A)
+HWP-1,shwp1_vfd_fb,shwp1_vfd_fb_1,,"SHWP-1 VFD speed feedback (AO1, % of 10 V)"
+HWP-1,shwp1_vfd_flt,shwp1_vfd_flt_1,,SHWP-1 VFD fault (RO3 closed = healthy)
+HWP-1,shwp2_amps,shwp2_amps_1,,SHWP-2 CT amps (0-50 A)
+HWP-1,shwp2_vfd_fb,shwp2_vfd_fb_1,,"SHWP-2 VFD speed feedback (AO1, % of 10 V)"
+HWP-1,shwp2_vfd_flt,shwp2_vfd_flt_1,,SHWP-2 VFD fault (RO3 closed = healthy)
+HWP-1,shwp3_amps,shwp3_amps_1,,SHWP-3 CT amps (0-50 A)
+HWP-1,shwp3_vfd_fb,shwp3_vfd_fb_1,,"SHWP-3 VFD speed feedback (AO1, % of 10 V)"
+HWP-1,shwp3_vfd_flt,shwp3_vfd_flt_1,,SHWP-3 VFD fault (RO3 closed = healthy)
+HWP-1,phws_temp,phws_temp_1,,Primary HW supply header temp
+HWP-1,phwr_temp,phwr_temp_1,,Primary HW return header temp
+HWP-1,shws_temp,shws_temp_1,,Secondary HW supply temp
+HWP-1,shwr_temp,shwr_temp_1,,Secondary HW return temp
+HWP-1,shw_flow,shw_flow_1,,Secondary HW flow
+HWP-1,hw_dcplr_flow,hw_dcplr_flow_1,,"Decoupler flow (+ supply to return, - return to supply)"
+HWP-1,hw_dp,hw_dp_1,,Secondary plant DP (across secondary headers)
+HWP-1,hw_loop_press,hw_loop_press_1,,Loop pressure at the expansion tank connection
+HWP-1,east_hw_remote_dp,hw_remote_dp_1,,EAST branch remote DP
+HWP-1,east_hw_eob_temp,hw_eob_temp_1,,EAST end-of-branch supply temp
+HWP-1,west_hw_remote_dp,hw_remote_dp_1,,WEST branch remote DP
+HWP-1,west_hw_eob_temp,hw_eob_temp_1,,WEST end-of-branch supply temp

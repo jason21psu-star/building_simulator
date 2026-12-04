@@ -8,12 +8,12 @@ change order is a YAML edit followed by a restart of the simulator host.
 
 Available signals and inputs are listed at the bottom of each template.
 
-**Object names in the BAS controllers end in `_1`.** A value the simulator
-writes into a BAS controller (`controller.writes`) is found by its object
-name, and that name always ends in `_1` (`hw_supply_temp_1`). Spell the full
-name in `object_name`; the simulator adds `_1` to any name that doesn't end in
-it. Each unit heater has its own controller, so every unit heater uses the same
-names (`fan_amps_1`, `zone_temp_1`).
+**Object names in the BAS controllers are set in `configs/bas_points.csv`**
+(see CO-6). A template's `object_name` is the point's **base name**
+(`hw_supply_temp`), with no vendor convention. After adding a point, refresh
+the BAS points file and set the name the BAS uses there; station 1's names
+end in `_1` (`hw_supply_temp_1`). Each unit heater has its own controller, so
+every unit heater uses the same names.
 
 ---
 
@@ -29,11 +29,14 @@ Template change, under `controller.writes`:
 ```yaml
     - name: HW supply temp
       signal: pipe_temp
-      object_name: "hw_supply_temp_1"
+      object_name: "hw_supply_temp"      # base name
       demo_object: "analog-input,{n}0"   # only used by --demo
       deadband: 0.5
       heartbeat: 30
 ```
+
+Then refresh the BAS points file (CO-6) and set `object_name` to
+`hw_supply_temp_1` on the new `UH-1,pipe_temp` and `UH-2,pipe_temp` rows.
 
 ---
 
@@ -80,10 +83,12 @@ Field work for the trainee: create a BI named `aquastat_1` (Out_Of_Service).
 ```yaml
     - name: Aquastat status
       signal: aquastat_closed
-      object_name: "aquastat_1"
+      object_name: "aquastat"            # base name
       demo_object: "binary-input,{n}"
       heartbeat: 30
 ```
+
+Then refresh the BAS points file (CO-6) and name the new rows `aquastat_1`.
 
 Binary signals are written as active/inactive. The deadband is ignored.
 
@@ -100,20 +105,54 @@ Add an instance to the host config with a new device instance, MAC and `n`:
     mac: 3
     vars: { n: 3 }                    # demo object IDs only
     controller:
-      device_instance: 240106         # UH-3's own controller: fan_amps_1, zone_temp_1
+      device_instance: 240106         # UH-3's own controller
 ```
 
 It appears in the BAS as device 4010003 at address 5001:3 behind the
-simulator router.
+simulator router. Refresh the BAS points file (CO-6): the new `UH-3` rows
+come in as `fan_amps` and `zone_temp`; set them to `fan_amps_1` and
+`zone_temp_1`.
 
 ---
 
 ## CO-5: Rename or remove a point
 
 - **Rename:** if the trainee's program uses a different object name, change
-  `object_name`. Names can also differ per instance by overriding
-  `controller.writes` on that instance.
-- **Remove:** delete the entry or comment it out.
+  that point's `object_name` in `configs/bas_points.csv` (CO-6).
+- **Remove:** delete the entry from the template or instance, or comment it
+  out, then refresh the BAS points file (CO-6), which drops the row.
+
+---
+
+## CO-6: Rename the BAS points (another BAS, or another naming standard)
+
+`configs/bas_points.csv` lists every point the simulator writes into the BAS,
+one row each, with the object name it looks for. Open it in a spreadsheet,
+edit the `object_name` column, save as CSV, and restart the host.
+
+| Column | |
+|---|---|
+| `unit`, `signal` | Which point. Don't edit. |
+| `object_name` | The BACnet object name in the BAS controller. |
+| `object` | Optional fixed object ID instead of a name, e.g. `analog-input,7`. |
+| `description` | Free text. |
+
+- **Refresh after any equipment change** (new unit, new point, removed
+  point). Names already set are kept, new points come in with their base
+  name, and rows for points that no longer exist are dropped and listed:
+
+  ```bash
+  python -m hvacsim configs/station-1.yaml --export-bas-points configs/bas_points.csv
+  ```
+
+- **For a BAS without the `_1` convention:** set the names it uses, or
+  remove `bas_points:` from the host YAML to use the base names
+  (`ma_temp`, `fan_amps`).
+- The controller each point is written to is **not** set here. It stays in
+  the YAML, `vav_schedule.csv` and the plant CSVs.
+- On startup, a point with no row uses its base name, and the unit page tags
+  it "not in points file". A row naming a signal its unit doesn't have stops
+  the host with the row number.
 
 ---
 

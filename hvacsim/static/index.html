@@ -465,7 +465,8 @@ async function refresh() {
   if (!ctlLoaded) { $('ctl_id').value = c.device_instance; $('ctl_addr').value = c.address || ''; ctlLoaded = true; }
   $('ctl_status').textContent = c.status;
   $('writes').innerHTML = c.points.map(p => `<tr><td>${p.name}</td>
-    <td>${p.object_name ? `<b>${p.object_name}</b><br><span class="muted">${p.object ? shortObj(p.object) + ' (' + p.found_by + ')' : 'not resolved'}</span>`
+    <td>${p.object_name ? `<b>${p.object_name}</b>${p.in_points_file === false
+          ? ' <span class="pill warn" title="No row in the BAS points file: the simulator uses the base name">not in points file</span>' : ''}<br><span class="muted">${p.object ? shortObj(p.object) + ' (' + p.found_by + ')' : 'not resolved'}</span>`
         : (p.object ? shortObj(p.object) : '—')}${p.priority ? ' @' + p.priority : ''}</td>
     <td class="v">${fmt(p.last_value)}</td>
     <td>${p.ok === true ? '<span class="pill on">OK</span>' : p.ok === false ? '<span class="pill err">FAIL</span>' : '<span class="pill">—</span>'}

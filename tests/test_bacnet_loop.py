@@ -77,12 +77,12 @@ def test_host_with_router_and_object_names():
 async def _host_test():
     # demo=True -> router upstream on the in-process LAN; our own controllers instead of the demo ones
     host = Host(host_config(), demo=True, demo_controllers=False)
-    # two units share controller 240110 (names at non-obvious object ids); the config
-    # names have no _1, so this also checks that the simulator appends it
-    bas_a = make_controller(240110, 0x20, [("uh1_fan_amps_1", "analog-input,7"), ("uh1_zone_temp_1", "analog-value,12"),
-                                           ("uh2_fan_amps_1", "analog-input,8"), ("uh2_zone_temp_1", "analog-value,13")])
+    # two units share controller 240110 (names at non-obvious object ids); no BAS points
+    # file, so the simulator looks up the template names as they are
+    bas_a = make_controller(240110, 0x20, [("uh1_fan_amps", "analog-input,7"), ("uh1_zone_temp", "analog-value,12"),
+                                           ("uh2_fan_amps", "analog-input,8"), ("uh2_zone_temp", "analog-value,13")])
     # UH-3's controller is missing uh3_zone_temp_1 (trainee hasn't created it yet)
-    bas_b = make_controller(240120, 0x21, [("uh3_fan_amps_1", "analog-input,1")])
+    bas_b = make_controller(240120, 0x21, [("uh3_fan_amps", "analog-input,1")])
     run = asyncio.create_task(host.run())
     try:
         await asyncio.sleep(0.3)
@@ -102,20 +102,20 @@ async def _host_test():
         assert uh1.model.inputs["valve_cmd"] is False
 
         # values arrive at the objects found by NAME
-        assert await wait_for(lambda: bas_a.value("uh2_fan_amps_1") > 1.5, 15), "uh2_fan_amps_1 never written"
-        assert bas_a.value("uh1_fan_amps_1") < 0.2           # UH-1 fan is off
-        assert 55 < bas_a.value("uh1_zone_temp_1") < 80
-        assert 55 < bas_a.value("uh2_zone_temp_1") < 80
+        assert await wait_for(lambda: bas_a.value("uh2_fan_amps") > 1.5, 15), "uh2_fan_amps never written"
+        assert bas_a.value("uh1_fan_amps") < 0.2           # UH-1 fan is off
+        assert 55 < bas_a.value("uh1_zone_temp") < 80
+        assert 55 < bas_a.value("uh2_zone_temp") < 80
         p = uh2.link.points[0]
         assert p.objid[1] == 8 and str(p.objid[0]) == "analog-input" and p.found_by == "object-list"
 
         # missing object name is reported, the present one still works
         assert await wait_for(lambda: uh3.link.points[1].last_error != "", 5)
-        assert "uh3_zone_temp_1" in uh3.link.points[1].last_error
+        assert "uh3_zone_temp" in uh3.link.points[1].last_error
         assert await wait_for(lambda: uh3.link.points[0].ok is True, 5)
 
         # input taken back in service -> write-access-denied reported
-        bas_a.app.objectName["uh2_fan_amps_1"].outOfService = False
+        bas_a.app.objectName["uh2_fan_amps"].outOfService = False
         uh2.link.points[0].last_value = None
         assert await wait_for(lambda: uh2.link.points[0].ok is False, 5)
         assert "Out_Of_Service" in uh2.link.points[0].last_error
@@ -123,7 +123,7 @@ async def _host_test():
         # retarget UH-1 to the other controller: name lookup starts over there
         uh1.link.retarget(240120)
         assert await wait_for(lambda: uh1.link.points[0].last_error != "", 5)
-        assert "uh1_fan_amps_1" in uh1.link.points[0].last_error and "240120" in uh1.link.points[0].last_error
+        assert "uh1_fan_amps" in uh1.link.points[0].last_error and "240120" in uh1.link.points[0].last_error
 
         # relinquish: back to relinquish default (closed)
         await bas_a.app.write_property(found[4010002], "binary-output,1", "present-value", Null(()), priority=10)
@@ -147,7 +147,7 @@ async def _who_has():
     cfg = host_config()
     cfg["instances"] = cfg["instances"][:1]
     host = Host(cfg, demo=True, demo_controllers=False)
-    bas = make_controller(240110, 0x20, [("uh1_fan_amps_1", "analog-input,3"), ("uh1_zone_temp_1", "analog-value,4")])
+    bas = make_controller(240110, 0x20, [("uh1_fan_amps", "analog-input,3"), ("uh1_zone_temp", "analog-value,4")])
     run = asyncio.create_task(host.run())
     try:
         assert await wait_for(lambda: all(p.ok for p in host.units[0].link.points), 15)
@@ -197,7 +197,7 @@ def test_station_config_template_vars():
     cfg = load_host_config("configs/station-1.yaml")
     uh = [i for i in cfg["instances"] if i["equipment"]["type"] == "hw_unit_heater"]
     names = [[w["object_name"] for w in i["controller"]["writes"]] for i in uh]
-    assert names == [["fan_amps_1", "zone_temp_1"], ["fan_amps_1", "zone_temp_1"]]   # each UH has its own controller
+    assert names == [["fan_amps", "zone_temp"], ["fan_amps", "zone_temp"]]   # base names; the BAS names are in bas_points.csv
     assert uh[1]["equipment"]["params"]["hw_supply_temp"] == 140.0   # instance override
     assert uh[0]["equipment"]["params"]["hw_supply_temp"] == 180.0   # template value
 
@@ -209,20 +209,23 @@ def test_controller_address_qualification():
     assert bacnet_io.controller_address(None, 1) is None
 
 
-def test_alc_names_end_in_1():
-    """Every name looked up in an ALC controller ends in _1, the ALC microblock convention."""
-    assert bacnet_io.alc_name("ma_temp") == "ma_temp_1"
-    assert bacnet_io.alc_name("zone_temp_1") == "zone_temp_1"
-    assert bacnet_io.alc_name("tk1_temp_01") == "tk1_temp_01_1"
+def test_station_names_come_from_the_bas_points_file():
+    """Station 1's BAS uses _1 names; they come from configs/bas_points.csv, not from the code."""
     asyncio.run(_station_names())
 
 
 async def _station_names():
     host = Host(load_host_config("configs/station-1.yaml"), demo=True, demo_controllers=False)
     try:
-        names = [p.object_name for u in host.units for link in u.all_links() for p in link.points if p.object_name]
-        assert len(names) > 250
-        assert [n for n in names if not n.endswith("_1")] == []
-        assert "b1_alarm_1" in names and "ma_temp_1" in names and "hw_remote_dp_1" in names
+        pts = [(u.name, p) for u in host.units for link in u.all_links() for p in link.points]
+        assert len(pts) == 294
+        assert all(p.in_points_file is True for _u, p in pts)
+        names = {(u, p.signal): p.object_name for u, p in pts}
+        assert names[("AHU-1", "ma_temp")] == "ma_temp_1"
+        assert names[("UH-2", "fan_amps")] == "fan_amps_1"
+        assert names[("HWP-1", "b1_alarm")] == "b1_alarm_1"
+        assert names[("VAV-3", "zone_temp_1")] == "zone_temp_1"
+        assert all(n.endswith("_1") for n in names.values())
+        assert {p.base_name for _u, p in pts} >= {"ma_temp", "fan_amps", "b1_alarm", "zone_temp"}
     finally:
         host.close()

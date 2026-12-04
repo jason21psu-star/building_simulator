@@ -147,8 +147,8 @@ def test_default_schedule_expands_six_boxes():
     assert [v["controller"]["device_instance"] for v in vavs] == list(range(240901, 240907))
     assert all(v["served_by"] == "AHU-1" for v in vavs)
     assert vavs[5]["equipment"]["params"]["zone_type"] == "conference"
-    assert vavs[0]["controller"]["writes"][0]["object_name"] == "zone_temp_1"   # same names in every controller
-    assert vavs[3]["controller"]["writes"][0]["object_name"] == "zone_temp_1"
+    assert vavs[0]["controller"]["writes"][0]["object_name"] == "zone_temp"   # same names in every controller
+    assert vavs[3]["controller"]["writes"][0]["object_name"] == "zone_temp"
 
 
 def test_custom_schedule(tmp_path):
