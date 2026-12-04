@@ -440,9 +440,9 @@ async def _host_links():
         host.step(10.0)
         t = p.signals["shws_actual"]
         assert host.unit("AHU-1").model.p["hw_supply_temp"] == pytest.approx(t, abs=0.05)
-        assert host.unit("UH-1-SIM").model.p["hw_supply_temp"] == pytest.approx(t, abs=0.05)
+        assert host.unit("UH-1").model.p["hw_supply_temp"] == pytest.approx(t, abs=0.05)
         assert host.unit("VAV-1").model.p["hw_supply_temp"] == pytest.approx(t, abs=0.05)
-        assert host.unit("UH-2-SIM").model.p["hw_supply_temp"] == 140.0          # not on the plant
+        assert host.unit("UH-2").model.p["hw_supply_temp"] == 140.0          # not on the plant
         assert [u.name for u in host.units][-2:] == ["CHP-1", "HWP-1"]
     finally:
         host.close()

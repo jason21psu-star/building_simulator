@@ -31,7 +31,7 @@ async def _gen():
             host.step(2.0)
         assert [a["pos"] for a in g.ats] == ["N"] * 4 and g.bus_f == 0.0
         assert hw.power_ok and hw.utility_ok                  # was: frozen on the old ATS record, NO POWER
-        assert all(host.unit(n).model.power_ok for n in ("AHU-1", "CHP-1", "VAV-1", "UH-1-SIM"))
+        assert all(host.unit(n).model.power_ok for n in ("AHU-1", "CHP-1", "VAV-1", "UH-1"))
     finally:
         host.close()
 

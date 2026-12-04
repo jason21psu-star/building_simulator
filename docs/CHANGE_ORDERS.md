@@ -51,7 +51,7 @@ appends to the template's list; `add_monitor` and `controller.add_writes`
 work the same way):
 
 ```yaml
-  - name: UH-2-SIM
+  - name: UH-2
     template: templates/hw_unit_heater.yaml
     device_instance: 4010002
     mac: 2
@@ -94,7 +94,7 @@ Binary signals are written as active/inactive. The deadband is ignored.
 Add an instance to the host config with a new device instance, MAC and `n`:
 
 ```yaml
-  - name: UH-3-SIM
+  - name: UH-3
     template: templates/hw_unit_heater.yaml
     device_instance: 4010003
     mac: 3
@@ -125,7 +125,7 @@ Nothing here changes a BACnet object; restart the host to apply.
   (or name another file with `web: { navigation: <file> }` in the host
   config). Within a category, units follow the host config file order.
 - **Move or pin a unit:** list it under a category's `units`, for example
-  `- { name: Air, types: [ahu_vav_econ, ahu, doas], units: [UH-1-SIM] }`.
+  `- { name: Air, types: [ahu_vav_econ, ahu, doas], units: [UH-1] }`.
 - **Put a unit in another unit's tab:** `system: AHU-1` on the instance (for
   example the bench drives next to AHU-1). `system: Lab bench` (not a unit
   name) makes a shared tab of that name.
@@ -161,6 +161,6 @@ apply, then rediscover the device in BAS.
 
 The trainee picks each controller's device ID. Change
 `controller.device_instance` on the instance, pass
-`--controller UH-1-SIM=240115`, or use the web page's *Controller link*
+`--controller UH-1=240115`, or use the web page's *Controller link*
 panel. Object names stay the same, and the simulator scans the new
 controller's object list.

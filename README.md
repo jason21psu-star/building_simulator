@@ -19,8 +19,8 @@ that network, the same way MS/TP devices sit behind a router:
  └── SIM-HOST-1 192.168.70.5:47808  router, device 4010000
       └── virtual network 5001
            ├── WX-1      device 4010090  address 5001:90  OA TEMP (AI-1), OA RH (AI-2), …
-           ├── UH-1-SIM  device 4010001  address 5001:1   BO-1 HWV_CMD …
-           ├── UH-2-SIM  device 4010002  address 5001:2   BO-1 HWV_CMD …
+           ├── UH-1      device 4010001  address 5001:1   BO-1 HWV_CMD …
+           ├── UH-2      device 4010002  address 5001:2   BO-1 HWV_CMD …
            ├── AHU-1     device 4010020  address 5001:20  AO-1..10, BO-1..7 terminals; 29 values to BAS 240107
            ├── DOAS-1    device 4010021  address 5001:21  AO-1..5, BO-1..5 terminals; 25 values to BAS 240108 (into AHU-1)
            ├── VAV-1…6   device 4010101-106  address 5001:101-106  AO-1 dmpr_1, AO-2 rh_vlv_1; to BAS 240901-240906
@@ -121,7 +121,7 @@ python -m hvacsim configs/station-1.yaml --demo --speed 20
 Useful overrides:
 
 ```bash
-python -m hvacsim configs/station-1.yaml --address 192.168.70.5/24 --controller UH-1-SIM=240115 --speed 10
+python -m hvacsim configs/station-1.yaml --address 192.168.70.5/24 --controller UH-1=240115 --speed 10
 ```
 
 ## Config files
@@ -153,7 +153,7 @@ An instance references a template and fills in its placeholders:
 
 ```yaml
 instances:
-  - name: UH-1-SIM
+  - name: UH-1
     template: templates/hw_unit_heater.yaml
     device_instance: 4010001
     mac: 1                      # address 5001:1 on the virtual network
@@ -277,7 +277,7 @@ A fixed object ID still works: use `object: analog-input,1` instead of
 Part of the training is designing the BAS:
 
 1. **Web UI:** on a unit's tab, use the *Controller link* panel. This takes effect immediately and is not saved.
-2. **Command line:** `--controller UH-1-SIM=240115` (repeatable)
+2. **Command line:** `--controller UH-1=240115` (repeatable)
 3. **YAML:** `controller.device_instance` on the instance. This is the permanent change.
 
 If `controller.address` is blank, the controller is found with Who-Is

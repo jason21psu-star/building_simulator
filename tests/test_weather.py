@@ -87,9 +87,9 @@ def test_weather_shared_and_read_over_bacnet():
 
 async def _host():
     cfg = load_host_config("configs/station-1.yaml")
-    cfg["instances"] = [i for i in cfg["instances"] if i["name"] in ("WX-1", "UH-1-SIM")]
+    cfg["instances"] = [i for i in cfg["instances"] if i["name"] in ("WX-1", "UH-1")]
     host = Host(cfg, demo=True, demo_controllers=False)
-    wx, uh = host.unit("WX-1"), host.unit("UH-1-SIM")
+    wx, uh = host.unit("WX-1"), host.unit("UH-1")
     assert host.units[0] is wx and uh.weather is wx and uh.weather_params == {"oat": "oa_temp_actual"}
     bas = MockController(240110, bacnet_io.virtual_port(1, DEMO_LAN, host.ip_network, 0x20), name="BAS")
     task = asyncio.create_task(host.run())

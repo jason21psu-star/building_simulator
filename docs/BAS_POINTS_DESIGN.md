@@ -10,7 +10,7 @@ this review.
    controller** must be configurable, preferably in a CSV file. ALC names
    points with a trailing `_1`; other vendors don't. The simulator must be
    vendor agnostic.
-2. Rename the unit heaters `UH-1-SIM`, `UH-2-SIM` to `UH-1`, `UH-2`.
+2. Rename the unit heaters `UH-1`, `UH-2` to `UH-1`, `UH-2`.
 3. Replace references to ALC with **BAS** throughout, so nothing in the
    simulator assumes one controls vendor.
 
@@ -106,7 +106,7 @@ products serve.
 
 ## 5. Unit heater rename
 
-- `UH-1-SIM` → `UH-1`, `UH-2-SIM` → `UH-2`: in `station-1.yaml`,
+- `UH-1` → `UH-1`, `UH-2` → `UH-2`: in `station-1.yaml`,
   `navigation.yaml`, the README, `CHANGE_ORDERS.md`, `NAVIGATION_DESIGN.md`,
   the tests and the golden trace (unit names only; the recorded values don't
   change).

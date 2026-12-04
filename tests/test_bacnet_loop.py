@@ -39,7 +39,7 @@ def host_config(**over):
     insts = []
     for n, ctl in ((1, 240110), (2, 240110), (3, 240120)):
         inst = copy.deepcopy(tmpl)
-        inst.update({"name": f"UH-{n}-SIM", "device_instance": 4010000 + n, "mac": n,
+        inst.update({"name": f"UH-{n}", "device_instance": 4010000 + n, "mac": n,
                      "vars": {"n": n}})
         inst["controller"]["device_instance"] = ctl
         insts.append(resolve_instance(inst, None, n - 1))

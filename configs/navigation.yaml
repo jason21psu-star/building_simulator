@@ -25,4 +25,4 @@ categories:
   - { name: Heating, types: [hw_unit_heater], group: Unit heaters }
   - { name: Drives,  types: [vfd_fan], group: Drives }
   # example: show a lab unit heater with the air units
-  # - { name: Air, types: [ahu_vav_econ, ahu, doas], units: [UH-1-SIM] }
+  # - { name: Air, types: [ahu_vav_econ, ahu, doas], units: [UH-1] }

@@ -47,7 +47,7 @@ design covers three changes that work together:
   `host.units`. That list comes from `/api/state` every second.
 - `host.units` is in **step order**: `connections.order()` sorts `Host.units`
   by `RANK` so that the weather station, the generator plant and the DOAS step
-  first. So the tabs read WX-1, GEN-PLANT-1, DOAS-1, AHU-1, UH-1-SIM, UH-2-SIM,
+  first. So the tabs read WX-1, GEN-PLANT-1, DOAS-1, AHU-1, UH-1, UH-2,
   SF-1..4-VFD, VAV-1..6, CHP-1, HWP-1. Neither the config's order nor any
   grouping shows.
 - Each tab has a status dot from `summary()`:
@@ -107,14 +107,14 @@ categories:
 | 2 | Plants | CHP-1, HWP-1 |
 | 3 | Air | AHU-1, DOAS-1 |
 | 4 | Zones | VAV-1..6 |
-| 5 | Heating | UH-1-SIM, UH-2-SIM |
+| 5 | Heating | UH-1, UH-2 |
 | 6 | Drives | SF-1..4-VFD |
 
 - Within a category, units keep **config file order** unless the category
   lists them under `units`. Config file order is the order the instructor
   wrote them in, and the order the CSV schedules list them.
 - **Moving a unit to another category:** list it under that category's
-  `units`, for example `units: [UH-1-SIM]` on Air to show a lab unit heater
+  `units`, for example `units: [UH-1]` on Air to show a lab unit heater
   with the air units.
 - **Unknown names and types:** a name under `units` that isn't on the host
   gets a warning at start-up. A type no category lists goes in an "Other"
@@ -196,7 +196,7 @@ null). `host_state()` adds a `systems` list:
 
 ```json
 {"name": "AHU-1", "units": ["AHU-1", "VAV-1", "...", "VAV-6"], "head": "AHU-1"}
-{"name": "Unit heaters", "units": ["UH-1-SIM", "UH-2-SIM"], "head": null}
+{"name": "Unit heaters", "units": ["UH-1", "UH-2"], "head": null}
 ```
 
 `head` is the unit the system is named after; it is null for a shared system.

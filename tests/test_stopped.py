@@ -21,9 +21,9 @@ def test_a_failing_unit_is_shown_as_stopped_and_recovers(caplog):
 
 
 async def _failing_unit(caplog):
-    host = station(["WX-1", "UH-1-SIM", "UH-2-SIM"])
+    host = station(["WX-1", "UH-1", "UH-2"])
     try:
-        uh1, uh2 = host.unit("UH-1-SIM"), host.unit("UH-2-SIM")
+        uh1, uh2 = host.unit("UH-1"), host.unit("UH-2")
         host.step(1.0)
         assert uh1.summary()["stopped"] is None
 
@@ -43,8 +43,8 @@ async def _failing_unit(caplog):
         assert uh2.model.sim_time == pytest.approx(host.sim_time)
         assert uh1.model.sim_time == pytest.approx(1.0)                                     # frozen
         # the page: unit state and overview card
-        assert host.unit("UH-1-SIM").state()["unit"]["stopped"]["error"].startswith("ZeroDivisionError")
-        card = next(x for x in host.overview()["units"] if x["name"] == "UH-1-SIM")
+        assert host.unit("UH-1").state()["unit"]["stopped"]["error"].startswith("ZeroDivisionError")
+        card = next(x for x in host.overview()["units"] if x["name"] == "UH-1")
         assert card["stopped"] == stopped
 
         uh1.model.step = good_step

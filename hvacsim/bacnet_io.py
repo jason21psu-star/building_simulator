@@ -6,8 +6,8 @@ Network layout (one host = one IP address):
     LAN (BACnet/IP, network = host.ip_network)
      └── host router  device host.device_instance   e.g. 192.168.1.51:47808
           └── virtual network host.virtual_network   e.g. 5001
-                ├── UH-1-SIM  device 4010001  MAC 1
-                ├── UH-2-SIM  device 4010002  MAC 2
+                ├── UH-1      device 4010001  MAC 1
+                ├── UH-2      device 4010002  MAC 2
                 └── ...
 
 Each equipment instance is its own BACnet device:

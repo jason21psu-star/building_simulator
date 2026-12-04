@@ -6,7 +6,7 @@ and every equipment instance in the config is its own BACnet device there.
 
 Command-line overrides:
   --address 192.168.1.51/24     host IP address (BACnet/IP, port 47808 default)
-  --controller UH-1-SIM=240115  point an instance at a different BAS controller
+  --controller UH-1=240115  point an instance at a different BAS controller
   --web-port 8081               web page port
   --speed 10                    run the physics 10x faster than real time
   --demo                        no network: in-process mock BAS controllers

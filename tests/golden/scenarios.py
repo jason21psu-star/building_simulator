@@ -421,7 +421,7 @@ def _air_units():
     from hvacsim.models import MODELS
     from hvacsim.runner import Host
     cfg = load_host_config("configs/station-1.yaml")
-    keep = ("WX-1", "UH-1-SIM", "AHU-1", "VAV-1", "VAV-2", "CHP-1", "HWP-1")
+    keep = ("WX-1", "UH-1", "AHU-1", "VAV-1", "VAV-2", "CHP-1", "HWP-1")
     units = []
     for seed, inst in enumerate(i for i in cfg["instances"] if i["name"] in keep):
         eq = inst["equipment"]
@@ -455,7 +455,7 @@ AIR_KEYS = {
     "AHU-1": ["supply_cfm", "oa_cfm", "sa_temp_actual", "ph_lat", "cc_lat", "hc_lat", "ph_gpm", "cc_gpm", "hc_gpm",
               "ph_lwt", "cc_lwt", "hc_lwt", "cc_tons", "ph_mbh", "hc_mbh", "sa_static_actual", "boxes_cfm",
               "ra_temp_actual", "zone_temp", "zone_co2", "building_p"],
-    "VAV-1": None, "VAV-2": None, "UH-1-SIM": None,
+    "VAV-1": None, "VAV-2": None, "UH-1": None,
     "HWP-1": ["shws_actual", "shwr_actual", "plant_mbh", "shw_flow", "east_hw_remote_dp", "east.load_gpm"],
     "CHP-1": None,
 }
@@ -485,8 +485,8 @@ def air_coupled() -> List[Dict[str, Any]]:
     for name in ("VAV-1", "VAV-2"):
         for d in u[name].INPUTS:
             u[name].set_input(d.name, 60.0 if d.name.startswith("dmpr") else 50.0)
-    u["UH-1-SIM"].set_input("fan_cmd", True)
-    u["UH-1-SIM"].set_input("valve_cmd", True)
+    u["UH-1"].set_input("fan_cmd", True)
+    u["UH-1"].set_input("valve_cmd", True)
     snaps: List[Dict[str, Any]] = []
 
     def snap(tag):

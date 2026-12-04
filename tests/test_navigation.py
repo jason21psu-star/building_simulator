@@ -11,7 +11,7 @@ from hvacsim.config import load_host_config
 from hvacsim.navigation import Navigation, NavigationError
 
 STATION_ORDER = ["WX-1", "GEN-PLANT-1", "CHP-1", "HWP-1", "AHU-1", "DOAS-1", "VAV-1", "VAV-2", "VAV-3", "VAV-4",
-                 "VAV-5", "VAV-6", "UH-1-SIM", "UH-2-SIM", "SF-1-VFD", "SF-2-VFD", "SF-3-VFD", "SF-4-VFD"]
+                 "VAV-5", "VAV-6", "UH-1", "UH-2", "SF-1-VFD", "SF-2-VFD", "SF-3-VFD", "SF-4-VFD"]
 
 
 def u(name, type_, **cfg):
@@ -49,12 +49,12 @@ def test_station_1_order_and_systems():
 def test_units_list_moves_and_pins_order():
     units, _ = station_units()
     cats = navigation.check_categories(navigation.DEFAULT_CATEGORIES)
-    cats[2]["units"] = ["UH-2-SIM", "DOAS-1"]                 # Air: UH-2 first, then DOAS-1, then the rest
+    cats[2]["units"] = ["UH-2", "DOAS-1"]                 # Air: UH-2 first, then DOAS-1, then the rest
     nav = Navigation(units, cats)
-    assert nav.order[4:7] == ["UH-2-SIM", "DOAS-1", "AHU-1"]
-    assert nav.category["UH-2-SIM"] == "Air"
+    assert nav.order[4:7] == ["UH-2", "DOAS-1", "AHU-1"]
+    assert nav.category["UH-2"] == "Air"
     # UH-1 is now the only standalone unit heater: its own system, not "Unit heaters"
-    assert nav.system["UH-1-SIM"] == "UH-1-SIM" and nav.system["UH-2-SIM"] == "UH-2-SIM"
+    assert nav.system["UH-1"] == "UH-1" and nav.system["UH-2"] == "UH-2"
 
 
 def test_system_key_overrides():

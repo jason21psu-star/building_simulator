@@ -6,8 +6,8 @@
 #
 #    192.168.70.5:47808  router, device 4010000   (IP network = ip_network)
 #      └── virtual network 5001
-#            ├── UH-1-SIM  device 4010001  MAC 1   -> 5001:1
-#            ├── UH-2-SIM  device 4010002  MAC 2   -> 5001:2
+#            ├── UH-1      device 4010001  MAC 1   -> 5001:1
+#            ├── UH-2      device 4010002  MAC 2   -> 5001:2
 #            ├── ...       (VFDs, AHU-1, DOAS-1, VAV-1..6, WX-1)
 #            ├── CH-1..3   devices 4010031-033  MAC 31-33  (CH-1/2 YORK OptiView, CH-3 Trane Symbio 800)
 #            ├── CHP-1 I/O devices 4010041-044  MAC 41-44  (one per BAS plant controller)
@@ -38,7 +38,7 @@ instances:
     device_instance: 4010090
     mac: 90
 
-  - name: UH-1-SIM
+  - name: UH-1
     template: templates/hw_unit_heater.yaml
     device_instance: 4010001
     mac: 1                            # address on the virtual network (1-254)
@@ -50,7 +50,7 @@ instances:
     hw_branch: EAST                   # ... on the East branch (hw_branches.csv tag)
     ats: ATS-4                        # power from the generator plant's building ATS
 
-  - name: UH-2-SIM
+  - name: UH-2
     template: templates/hw_unit_heater.yaml
     device_instance: 4010002
     mac: 2
