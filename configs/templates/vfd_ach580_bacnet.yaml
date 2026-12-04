@@ -2,7 +2,7 @@
 #  Template: ACH580-style VFD controlled over BACnet (embedded fieldbus)
 # ===========================================================================
 #  The drive is its own BACnet device on the simulator's virtual network,
-#  like an ACH580 on an MS/TP trunk behind a router.  The ALC controller
+#  like an ACH580 on an MS/TP trunk behind a router.  The BAS controller
 #  writes RUN/STOP CMD and INPUT REF 1 and reads the actual values.
 #
 #  Object list modelled on ABB's embedded-fieldbus BACnet object list.
@@ -27,7 +27,7 @@ equipment:
     accel_time_1: 30.0                # 28.72 s
     decel_time_1: 30.0                # 28.73 s
 
-# --- Commandable / writable objects (ALC writes these) ----------------------
+# --- Commandable / writable objects (BAS writes these) ----------------------
 commands:
   - { object: "binary-value,10", name: "RUN/STOP CMD", input: efb_run, active_text: RUN, inactive_text: STOP, comm_watchdog: true }
   - { object: "binary-value,12", name: "RUN ENA CMD", input: efb_run_enable, active_text: ENABLE, inactive_text: DISABLE, relinquish_default: true }

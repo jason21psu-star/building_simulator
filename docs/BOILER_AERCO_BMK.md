@@ -40,7 +40,7 @@ two Crests. The `hw_plant` template's built-in layout stays all Crest.
 | `demand_offset_f`, `shutoff_delay_f` | 0 / 10 °F *(A)* | setpoint-mode start and stop band |
 | the AV settings by key (`sh_sp`, `temp_hi_limit`, `aux_delay`, `purge_s`, …) | see below | power-up values of the AV objects |
 
-## Controlling it from the ALC
+## Controlling it from the BAS
 
 There is **no enable point**. What the Edge listens to is set by two AVs:
 
@@ -56,7 +56,7 @@ There is **no enable point**. What the Edge listens to is set by two AVs:
 - The unit **starts when the command reaches the Start Level, 27 %**, and
   **stops at the Stop Level, 23 %**. Between them it keeps firing at the
   command.
-- An ALC that writes 20 % to "idle" a boiler turns it off; one that writes
+- A BAS that writes 20 % to "idle" a boiler turns it off; one that writes
   25 % to a stopped boiler does not start it.
 - The valve is **not linear in input** (table 3-7a): 50 % valve = 30.1 %
   input, 70 % = 59.7 %, 23 % = 5.7 %.
@@ -77,7 +77,7 @@ above setpoint + Shutoff Delay Temp.
     *A*). Unit Status 4 Auto.
 - After 5 minutes it also shows warning **105** No BAS Communication.
 - When writes resume, 39 / 40 clear by themselves ("Fault" type).
-- The demo logic refreshes every 20 s. An ALC that writes only on change
+- The demo logic refreshes every 20 s. A BAS that writes only on change
   will drop the boiler out after a minute.
 
 **Out-of-range writes are refused**: BACnet answers `value-out-of-range`,

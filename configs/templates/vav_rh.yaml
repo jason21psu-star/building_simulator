@@ -1,5 +1,5 @@
 # ===========================================================================
-#  Template: single-duct VAV, hot water reheat, no fan (ALC vav_rh)
+#  Template: single-duct VAV, hot water reheat, no fan (vav_rh)
 # ===========================================================================
 #  One VAV controller per box.  The point names are the SAME in every
 #  controller (the _1 suffix doesn't change from box to box).

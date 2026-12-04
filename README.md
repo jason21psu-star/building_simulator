@@ -1,7 +1,7 @@
 # HVAC Equipment Training Simulators
 
 Virtual HVAC equipment that behaves like the real thing on a BACnet/IP
-network. Trainees program real Automated Logic (ALC) controllers. Each
+network. Trainees program real BAS controllers. Each
 controller commands its simulated equipment over BACnet, and the simulator
 writes sensor values back into the controller's out-of-service inputs,
 which it finds by **BACnet object name**.
@@ -14,30 +14,30 @@ that network, the same way MS/TP devices sit behind a router:
 
 ```
  Lab LAN (BACnet/IP, network 1)
- ├── ALC controller 240104          fan_amps_1 (AI, OOS)  zone_temp_1   (UH-1)
- ├── ALC controller 240105          fan_amps_1 (AI, OOS)  zone_temp_1   (UH-2)
+ ├── BAS controller 240104          fan_amps_1 (AI, OOS)  zone_temp_1   (UH-1)
+ ├── BAS controller 240105          fan_amps_1 (AI, OOS)  zone_temp_1   (UH-2)
  └── SIM-HOST-1 192.168.70.5:47808  router, device 4010000
       └── virtual network 5001
            ├── WX-1      device 4010090  address 5001:90  OA TEMP (AI-1), OA RH (AI-2), …
            ├── UH-1-SIM  device 4010001  address 5001:1   BO-1 HWV_CMD …
            ├── UH-2-SIM  device 4010002  address 5001:2   BO-1 HWV_CMD …
-           ├── AHU-1     device 4010020  address 5001:20  AO-1..10, BO-1..7 terminals; 29 values to ALC 240107
-           ├── DOAS-1    device 4010021  address 5001:21  AO-1..5, BO-1..5 terminals; 25 values to ALC 240108 (into AHU-1)
-           ├── VAV-1…6   device 4010101-106  address 5001:101-106  AO-1 dmpr_1, AO-2 rh_vlv_1; to ALC 240901-240906
+           ├── AHU-1     device 4010020  address 5001:20  AO-1..10, BO-1..7 terminals; 29 values to BAS 240107
+           ├── DOAS-1    device 4010021  address 5001:21  AO-1..5, BO-1..5 terminals; 25 values to BAS 240108 (into AHU-1)
+           ├── VAV-1…6   device 4010101-106  address 5001:101-106  AO-1 dmpr_1, AO-2 rh_vlv_1; to BAS 240901-240906
            ├── SF-1-VFD  device 4010011  address 5001:11  ACH580 object list (fieldbus)
            ├── SF-2-VFD  device 4010012  address 5001:12  DI1/AI1 terminals (hardwired)
            ├── SF-3-VFD  device 4010013  address 5001:13  Yaskawa Z1000, S1/A1 terminals (hardwired)
            ├── SF-4-VFD  device 4010014  address 5001:14  Yaskawa Z1000 BACnet objects (fieldbus)
            ├── CH-1…3    device 4010031-033  address 5001:31-33  CH-1/2 YORK YK OptiView, CH-3 Trane CVHE Symbio 800 (Mode B)
-           ├── CHP-1 I/O device 4010041-044  address 5001:41-44  plant BO/AO terminals for ALC 241001-241004
+           ├── CHP-1 I/O device 4010041-044  address 5001:41-44  plant BO/AO terminals for BAS 241001-241004
            ├── B-1…3     device 4010051-053  address 5001:51-53  B-1/2 Lochinvar Crest, B-3 AERCO Benchmark 4000 Edge (Mode B)
-           ├── HWP-1 I/O device 4010061-064  address 5001:61-64  plant BO/AO terminals for ALC 242001-242012
-           └── GEN-PLANT-1 I/O  device 4010071  address 5001:71  ATS contacts / transfer inhibits for ALC 243001
+           ├── HWP-1 I/O device 4010061-064  address 5001:61-64  plant BO/AO terminals for BAS 242001-242012
+           └── GEN-PLANT-1 I/O  device 4010071  address 5001:71  ATS contacts / transfer inhibits for BAS 243001
   192.168.70.5:502  Modbus TCP: GEN-1…4 = unit IDs 1-4 (PowerCommand 3.x map), paralleling master = unit ID 5
 ```
 
-- WebCTRL discovers the router and every instance with a normal Who-Is.
-- The ALC network output writes `BO-1` of device 4010001 (or 4010002, …).
+- The BAS discovers the router and every instance with a normal Who-Is.
+- The BAS network output writes `BO-1` of device 4010001 (or 4010002, …).
 - Each instance writes its values to the controller objects named in its
   config, e.g. `fan_amps_1` and `zone_temp_1`.
 
@@ -45,13 +45,13 @@ that network, the same way MS/TP devices sit behind a router:
 
 | Setting | Rule |
 |---|---|
-| `host.ip_network` | The BACnet network number of the lab IP network. **It must match the number the ALC system uses** for that IP network, or routing breaks. |
-| `host.virtual_network` | Must be **unique in the whole BACnet internetwork**: different on every simulator host, and not used by any ALC router or MS/TP network. |
+| `host.ip_network` | The BACnet network number of the lab IP network. **It must match the number the BAS uses** for that IP network, or routing breaks. |
+| `host.virtual_network` | Must be **unique in the whole BACnet internetwork**: different on every simulator host, and not used by any BAS router or MS/TP network. |
 
 
-## ALC point names end in `_1`
+## BAS point names end in `_1`
 
-Every value the simulator writes into an ALC controller (Mode A sensors,
+Every value the simulator writes into a BAS controller (Mode A sensors,
 statuses, amps, alarms) is found by **object name**, and that name always
 ends in `_1`, the way the ALC programming tool names a microblock:
 `ma_temp_1`, `sf2_status_1`, `pchwp2_amps_1`, `b1_alarm_1`, `fan_amps_1`.
@@ -61,9 +61,9 @@ ends in `_1`, the way the ALC programming tool names a microblock:
   adds `_1` to any name that doesn't already end in it.
 - Tables in this README and in `docs/` list plant and AHU points by their
   **base name** (`pchwp2_amps`, `hw_remote_dp`). For a point the simulator
-  writes into the ALC, the object in the ALC program is that name plus `_1`.
+  writes into the BAS, the object in the BAS program is that name plus `_1`.
 - Objects on the **simulator** devices keep their names: the field-wiring
-  terminals the ALC writes (`HWV_CMD`, `ma_dmpr`, `pchwp2_ss`), the
+  terminals the BAS writes (`HWV_CMD`, `ma_dmpr`, `pchwp2_ss`), the
   monitor points, and every vendor object list (drives, chillers, boilers),
   which follow the manufacturers' manuals.
 
@@ -72,14 +72,14 @@ ends in `_1`, the way the ALC programming tool names a microblock:
 | Type | Mode | Description |
 |---|---|---|
 | `hw_unit_heater` | A (virtual I/O) | Hot water unit heater, 2-position valve, aquastat fan interlock (90 °F on / 80 °F off), 0-10 A CT on the fan motor |
-| `weather_station` | B (ALC reads it) | Shared outdoor air temp/RH for the ALC system and every simulator on the host. Derived dew point, enthalpy and wet bulb, sensor faults, "device offline" |
+| `weather_station` | B (BAS reads it) | Shared outdoor air temp/RH for the BAS and every simulator on the host. Derived dew point, enthalpy and wet bulb, sensor faults, "device offline" |
 | `ahu_vav_econ` | A (virtual I/O) | VAV AHU with economizer, 4-fan supply array with barometric dampers, return fan: 5 ACH580-style drives, preheat / CHW / HW coils with 2-way valves, steam humidifier with high limit, freezestat / high-static / smoke safety chain to drive DI4, aggregate VAV + building model. 43 hardware points (46 on station 1, with the DOAS-1 inlet). Built from sections. See [docs/AHU_DESIGN.md](docs/AHU_DESIGN.md) |
 | `doas` | A (virtual I/O) | Dedicated outdoor air unit: 2-position OA / EA dampers with end switches, HW preheat (fails open) for wheel frost control, enthalpy wheel on its own drive (frost, rotation sensor), CHW dehumidifying coil, HW reheat, supply and exhaust fans; feeds an AHU's mixing plenum (`oa_from`) or the space, exhausts from that AHU's building (`space_of`). 37 hardware points. See [docs/DOAS.md](docs/DOAS.md) |
 | `ahu` | A | Any air unit from a section list (`params: {unit: {supply: [...], ...}}` or a preset with overrides). See [docs/DOAS.md](docs/DOAS.md#air-units-built-from-sections) |
 | `vav_rh` | A (virtual I/O) | Single-duct VAV with HW reheat, no fan: integrated 154 s damper actuator, airflow in cfm, 2-10 V reheat valve, zone with loads / humidity / CO2, zone sensor setpoint adjust (±1-5 °F) and override button (+30 min, max 120). Sits in an AHU's duct (`served_by`). Boxes come from a CSV schedule. See [docs/VAV_DESIGN.md](docs/VAV_DESIGN.md) |
 | `chw_plant` | A + B | Chilled water plant: YORK YK VSD and Trane CenTraVac chillers (Mode B, their own BACnet object lists and codes), headered primary / condenser pumps and UPS-backed secondary pumps on ACH580 drives, motorized isolation valves with end switches, cooling tower cells with basins / bypass / equalizer, stratified thermal storage tanks as the decoupler, risers with remote DP, building load, utility power failure. Equipment from one CSV per type. See [docs/CHILLER_PLANT_DESIGN.md](docs/CHILLER_PLANT_DESIGN.md) |
 | `hw_plant` | A + B | Hot water plant: Lochinvar Crest and AERCO Benchmark condensing boilers (Mode B, BMS enable + firing rate, ignition sequence, blocking / lockout codes, efficiency by return temperature), dedicated primary pumps and headered secondary pumps on ACH580 drives, common-pipe decoupler with a bidirectional flow meter, branches with remote DP and end-of-branch 3-way valves, combustion air louver, gas pressure, emergency stop, expansion tank / loop pressure, OA-driven heating load with morning warm-up, utility power failure. Feeds AHU-1, the VAV reheat coils and UH-1. See [docs/HW_PLANT_DESIGN.md](docs/HW_PLANT_DESIGN.md) |
-| `gen_plant` | A + B (Modbus TCP) | Natural gas generator plant: 4 × 1,000 kW Cummins gensets paralleled N+1, each a Modbus TCP unit serving the PowerCommand 3.x register map (run states, metering, NFPA 110 bitmaps, real fault codes, remote start / fault reset), a DMC 1500-style paralleling master (unit 5), ATSs with open transition to the generators and closed transition back, ALC transfer inhibits, load demand, frequency dips on load steps, overload shedding and underfrequency trips. Every other instance gets its power from an ATS (`ats: ATS-n`). See [docs/GENERATOR_DESIGN.md](docs/GENERATOR_DESIGN.md) |
+| `gen_plant` | A + B (Modbus TCP) | Natural gas generator plant: 4 × 1,000 kW Cummins gensets paralleled N+1, each a Modbus TCP unit serving the PowerCommand 3.x register map (run states, metering, NFPA 110 bitmaps, real fault codes, remote start / fault reset), a DMC 1500-style paralleling master (unit 5), ATSs with open transition to the generators and closed transition back, BAS transfer inhibits, load demand, frequency dips on load steps, overload shedding and underfrequency trips. Every other instance gets its power from an ATS (`ats: ATS-n`). See [docs/GENERATOR_DESIGN.md](docs/GENERATOR_DESIGN.md) |
 | `vfd_fan` | A or B | A VFD driving a plenum fan, **ABB ACH580 or Yaskawa Z1000** (`drive_model`): keypad Hand/Off/Auto, the drive's own parameters, terminals and fault codes, hardwired or BACnet fieldbus control. See [docs/VFD_ACH580.md](docs/VFD_ACH580.md), [docs/VFD_Z1000.md](docs/VFD_Z1000.md) |
 
 ## Quick start
@@ -110,7 +110,7 @@ Open `http://<host>:8080`. One page covers every instance on the host
 
 ![Overview page](docs/overview-page.png)
 
-**Demo mode** needs no network or controllers. The simulator runs mock ALC
+**Demo mode** needs no network or controllers. The simulator runs mock BAS
 controllers in-process, with the named objects and a 68 °F thermostat per
 unit:
 
@@ -173,10 +173,10 @@ one CSV per type in `configs/chw_plant/`. To change the plant, edit or add
 rows, for example a fourth chiller or 800-ton machines. Blank cells keep the
 default, and `#` rows are skipped. Point names come from each row's tag:
 `PCHWP-2` gives `pchwp2_ss`, `pchwp2_vfd_spd`, `pchwp2_amps`, `pchwp2_vfd_fb`
-and `pchwp2_vfd_flt`. Each point belongs to the ALC controller in that row's
+and `pchwp2_vfd_flt`. Each point belongs to the BAS controller in that row's
 `controller_device` column.
 
-| ALC controller | Simulator I/O device | Serves |
+| BAS controller | Simulator I/O device | Serves |
 |---|---|---|
 | 241001 | 4010041 | chiller integration (BACnet), primary pumps, chiller isolation valves, primary / CW header sensors and flow meters, `utility_power` |
 | 241002 | 4010042 | secondary pumps, `schw_dp`, secondary temperatures and flow |
@@ -219,7 +219,7 @@ by the coil's design tons.
 ## Weather station
 
 `WX-1` is the host's outdoor conditions, set with `host.weather` in the host config.
-- **The ALC system** reads its objects: `OA TEMP`, `OA RH`, and the optional
+- **The BAS** reads its objects: `OA TEMP`, `OA RH`, and the optional
   `OA DEWPOINT`, `OA ENTHALPY` and `OA WETBULB`.
 - **Every other simulator** takes the *true* conditions from it. For example,
   the unit heaters' `oat` follows WX-1 and is no longer set per unit.
@@ -235,7 +235,7 @@ will reuse them.
 
 ## Unit heater sequence (what the simulator does physically)
 
-1. ALC logic writes **BO-1 HWV_CMD = Open**. The actuator strokes in about 20 s.
+1. BAS logic writes **BO-1 HWV_CMD = Open**. The actuator strokes in about 20 s.
 2. Hot water purges the cold branch piping and heats the coil and the supply
    pipe. The aquastat on the HW supply closes at **90 °F**, which energizes the
    fan motor. The controller has no fan command.
@@ -249,9 +249,9 @@ will reuse them.
 
 | Direction | Object | Name | Notes |
 |---|---|---|---|
-| ALC → sim | sim `BO-1` | HWV_CMD | Commandable, 16-level priority array, relinquish default = Closed |
-| sim → ALC | object named `fan_amps_1` | Fan amps | 0-10 A scaled value. The input must be Out_Of_Service |
-| sim → ALC | object named `zone_temp_1` | Zone temp | °F |
+| BAS → sim | sim `BO-1` | HWV_CMD | Commandable, 16-level priority array, relinquish default = Closed |
+| sim → BAS | object named `fan_amps_1` | Fan amps | 0-10 A scaled value. The input must be Out_Of_Service |
+| sim → BAS | object named `zone_temp_1` | Zone temp | °F |
 | read-only | sim `AV-101…107`, `BV-101…102` | Monitor points | True space temp, pipe temp, coil temp, valve %, motor amps, heat output, OAT, aquastat, fan running |
 
 Writes happen **on change** (deadband 0.05 A / 0.1 °F) and on a **30 s
@@ -274,7 +274,7 @@ A fixed object ID still works: use `object: analog-input,1` instead of
 
 ## Changing a controller's device ID
 
-Part of the training is designing the ALC system:
+Part of the training is designing the BAS:
 
 1. **Web UI:** on a unit's tab, use the *Controller link* panel. This takes effect immediately and is not saved.
 2. **Command line:** `--controller UH-1-SIM=240115` (repeatable)
@@ -284,7 +284,7 @@ If `controller.address` is blank, the controller is found with Who-Is
 through the router. Enter a plain IP (e.g. `192.168.70.20`) to skip
 discovery. It's automatically qualified with `ip_network`.
 
-## Setting up the ALC side
+## Setting up the BAS side
 
 - **Valve command:** the heat call drives the physical BO and a **BACnet
   binary network output** that writes `present-value` of **device 4010001,
@@ -294,7 +294,7 @@ discovery. It's automatically qualified with `ip_network`.
   page shows `write-access-denied - is the input still Out_Of_Service?`.
 - **Zone temp:** an object named **`zone_temp_1`**. If it's commandable, set
   `priority:` on that write.
-- **Network:** make sure the WebCTRL network number for the lab IP network
+- **Network:** make sure the BAS network number for the lab IP network
   equals `host.ip_network`.
 
 ## Faults the instructor can inject
@@ -317,7 +317,7 @@ Points are defined entirely in YAML. See
 
 - **One process per host, one IP per host, port 47808.** Add instances to the
   host config instead of running more processes.
-- **Device instance plan:** keep simulator instances out of the ALC range,
+- **Device instance plan:** keep simulator instances out of the BAS range,
   e.g. `40SSUUU` (SS = station, UUU = unit, 000 = router).
 - **Virtual network plan:** e.g. 5000 + station number.
 
@@ -337,17 +337,17 @@ network. They check:
 - retargeting a unit to another controller
 - relinquish
 
-**Testing on a real network:** `tools/mock_alc.py` puts a fake controller on
+**Testing on a real network:** `tools/mock_bas.py` puts a fake controller on
 the network. By default it is UH-1's controller 240104, with `fan_amps_1`,
 `zone_temp_1` and a thermostat writing to device 4010001. Run a second copy,
 on another address, for UH-2:
 
 ```bash
-python tools/mock_alc.py --address 192.168.70.20/24
+python tools/mock_bas.py --address 192.168.70.20/24
 ```
 
 ```bash
-python tools/mock_alc.py --address 192.168.70.21/24 --instance 240105 --thermostat zone_temp_1=4010002
+python tools/mock_bas.py --address 192.168.70.21/24 --instance 240105 --thermostat zone_temp_1=4010002
 ```
 
 Run it on a **different machine** from the simulator host. Several BACnet
@@ -360,7 +360,7 @@ chilled water plant from one CSV per type in `configs/hw_plant/`. Each boiler
 needs exactly one primary pump row naming it in the `boiler` column; the
 simulator refuses to start and names the missing row otherwise.
 
-| ALC controller | Simulator I/O device | Serves |
+| BAS controller | Simulator I/O device | Serves |
 |---|---|---|
 | 242001 | 4010061 | boiler integration (BACnet), primary pumps, `bN_alarm`, `louver` / `louver_open`, `gas_press_ok`, `boiler_estop`, `boiler_rm_temp`, `utility_power` |
 | 242002 | 4010062 | secondary pumps, `phws_temp`, `phwr_temp`, `shws_temp`, `shwr_temp`, `shw_flow`, `hw_dcplr_flow` (+ = supply → return), `hw_dp`, `hw_loop_press` |
@@ -369,7 +369,7 @@ simulator refuses to start and names the missing row otherwise.
 **Boilers (Mode B).** Each boiler is its own device (`B-1` 4010051 …): a
 Lochinvar Crest FCB4000N with the object list from its ModBus and BACnet
 Communication Instructions ([docs/BOILER_CREST.md](docs/BOILER_CREST.md)).
-- **What the ALC writes:**
+- **What the BAS writes:**
   - `Configuration` (AV0) = 5;
   - `Coils` (AV1) bit 0 = enable;
   - `0-10 Volt Input / Rate Command / Setpoint Command` (AV2, %).
@@ -385,7 +385,7 @@ Communication Instructions ([docs/BOILER_CREST.md](docs/BOILER_CREST.md)).
 
 **B-3 is an AERCO Benchmark 4000** with the Edge [i] controller
 ([docs/BOILER_AERCO_BMK.md](docs/BOILER_AERCO_BMK.md)): AI and AV objects
-only, no enable point. The ALC writes `SH Operating Mode` (AV12) = 2 Direct
+only, no enable point. The BAS writes `SH Operating Mode` (AV12) = 2 Direct
 Drive, `Remote Signal` (AV13) = 3 BAS, `Net Direct Drive` (AV1) = valve %
 (starts at 27 %, stops at 23 %) and `Remote Disable Code` (AV80) 0 / 85, inside
 the 60 s BAS Comm Timeout. It reports one `Message Code` (AI0) and `Unit
@@ -437,9 +437,9 @@ PowerCommand 3.3 RS-485 ports:
 - **If port 502 can't be opened** (Linux without privileges), the
   simulator logs the free port it used instead.
 
-**ATSs (hardwired to ALC 243001).** Each ATS has these points:
+**ATSs (hardwired to BAS 243001).** Each ATS has these points:
 - `atsN_norm_pos` / `atsN_emer_pos` (position contacts)
-- `atsN_xfer_inhibit` (ALC output)
+- `atsN_xfer_inhibit` (BAS output)
 
 The controller also gets `utility_avail`, `gen_running` and `load_shed`.
 
@@ -455,7 +455,7 @@ An instance takes its power from an ATS with `ats: ATS-n`.
 **What happens on an outage:**
 1. All sets in Auto start. The first to reach rated voltage closes to the
    dead bus, and the others synchronize and close.
-2. The ATSs transfer in priority order (open transition), unless the ALC
+2. The ATSs transfer in priority order (open transition), unless the BAS
    holds their transfer inhibit.
 3. Load steps dip the bus frequency (about 3.5 Hz for a 25 % step).
 4. On overload, the master sheds by shed order. Frequency held below 55 Hz
@@ -476,7 +476,7 @@ fans.
   damper interlock, speed reference, running, fault, speed feedback and damper
   output.
 - **Each drive maps the roles to its own terminals.** Swapping the drive keeps
-  the trainees' ALC points.
+  the trainees' BAS points.
 - **Registered drives:** `ach580` (ABB, default) and `z1000` (Yaskawa).
 
 | Where | Setting |
@@ -509,14 +509,14 @@ The `model` column in the plant CSV picks the vendor, row by row:
 - the equipment's controller: its sequence, panel keys, status texts and
   fault codes;
 - its integration, i.e. the object list or register map the trainees map in
-  the ALC, and the protocol. A Modbus vendor in the chilled or hot water plant
+  the BAS, and the protocol. A Modbus vendor in the chilled or hot water plant
   gets that plant's own Modbus TCP server (port 5021 / 5022 unless
   `plant.modbus.port`), with a `unit_id` column on its row.
 
 **What a swap doesn't change:**
 - the plant's physics, because every vendor in a family shares the same
   thermal or engine core;
-- every hardwired ALC point (valves, flow meters, drives, louver, ATSs).
+- every hardwired BAS point (valves, flow meters, drives, louver, ATSs).
 
 **Vendor settings:**
 - Set them with the vendor's own names under `chiller:`, `boiler:` or
@@ -572,10 +572,10 @@ hvacsim/
   config.py              Host config, templates, {placeholders}, validation
   bacnet_io.py           Router, per-instance devices, name lookup, controller writes
   runner.py              Host + instances, simulation loop, demo mode
-  mockalc.py             Mock ALC controller (demo mode, tests, tools/mock_alc.py)
+  mockbas.py             Mock BAS controller (demo mode, tests, tools/mock_bas.py)
   web.py, static/        Web page; static/views/<type>.js draws each equipment type
 configs/                 Host configs and equipment templates
-tools/mock_alc.py        Fake ALC controller on a real network
+tools/mock_bas.py        Fake BAS controller on a real network
 tests/                   pytest suite
 ```
 

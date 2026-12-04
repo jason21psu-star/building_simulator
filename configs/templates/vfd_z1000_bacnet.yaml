@@ -4,8 +4,8 @@
 #  Object list: Z1000 Programming Manual SIEP YAIZ1U 03C, B.7 BACnet Objects
 #  Supported (tables B.5-B.10).  On a real site the drive is BACnet MS/TP on
 #  R+/R-/S+/S-; here it is a BACnet/IP device on the simulator's virtual network.
-#  b1-01 = 2 / b1-02 = 2: the ALC writes BV1 RUN FWD and AV2 Frequency Command (Hz).
-#  H5-04 = 3 (default): if the ALC stops talking for H5-09 (2 s) the drive shows
+#  b1-01 = 2 / b1-02 = 2: the BAS writes BV1 RUN FWD and AV2 Frequency Command (Hz).
+#  H5-04 = 3 (default): if the BAS stops talking for H5-09 (2 s) the drive shows
 #  "CE" as an ALARM and keeps running.  Set h5_04 to 0/1/2 to make it a fault.
 # ===========================================================================
 

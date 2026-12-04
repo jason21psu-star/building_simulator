@@ -34,7 +34,7 @@ Values not taken from these documents are marked *(A)*.
 - **Swap drives by configuration.** Any drive in the simulator can change make
   and model with one setting, and no model code changes. This covers the
   standalone drive, the AHU fan array, the plant pumps and the tower fans.
-- **ALC points don't change.** Swapping a drive leaves the trainees' ALC points
+- **BAS points don't change.** Swapping a drive leaves the trainees' BAS points
   as they are (`pchwp1_ss`, `pchwp1_vfd_spd`, `pchwp1_amps`, `pchwp1_vfd_fb`,
   `pchwp1_vfd_flt`, …). These belong to the equipment's wiring, not to the drive.
 - **What does change with a swap is what a technician would see:**
@@ -114,16 +114,16 @@ maps the roles to its terminals:
 
 | Role | Equipment meaning | ACH580 terminal | Z1000 terminal |
 |---|---|---|---|
-| `start` | BAS start/stop (ALC BO) | DI1 (20.01 In1 Start) | S1 (H1-01 = 40 Forward run, 2-wire) |
+| `start` | BAS start/stop (BAS BO) | DI1 (20.01 In1 Start) | S1 (H1-01 = 40 Forward run, 2-wire) |
 | `safeties` | safety chain (AHU freezestat / smoke / high static; pumps: closed) | DI4 (20.41 Start interlock 1) | S3 (H1-03 = B1 Customer Safeties) |
 | `damper_interlock` | damper end switch, when the equipment has one | — (not wired) | S4 (H1-04 = B2 BAS Interlock) |
-| `speed_ref` | ALC AO 0-10 V | AI1 (12.17-12.20) | A1 (H3-01 = 0: 0-10 V) |
-| `running_out` | status to ALC BI | RO2 (10.27 Running) | M1-M2 (H2-01 = 0 During Run) |
-| `fault_out` | fault to ALC BI, **closed = healthy** | RO3 (10.30 Fault (-1)) | MB-MC (fault relay N.C. contact, opens on fault) |
-| `speed_fb` | speed feedback to ALC AI, % of 10 V | AO1 (13.12 Output frequency) | FM (H4-01 = 102 output frequency) |
+| `speed_ref` | BAS AO 0-10 V | AI1 (12.17-12.20) | A1 (H3-01 = 0: 0-10 V) |
+| `running_out` | status to BAS BI | RO2 (10.27 Running) | M1-M2 (H2-01 = 0 During Run) |
+| `fault_out` | fault to BAS BI, **closed = healthy** | RO3 (10.30 Fault (-1)) | MB-MC (fault relay N.C. contact, opens on fault) |
+| `speed_fb` | speed feedback to BAS AI, % of 10 V | AO1 (13.12 Output frequency) | FM (H4-01 = 102 output frequency) |
 | `damper_out` | damper open command, when used | RO1 (10.24 Damper control) | M5-M6 (H2-03 = B2 BAS Interlock Relay Contact) |
 
-The equipment's ALC points keep their names and meanings. Only the drive
+The equipment's BAS points keep their names and meanings. Only the drive
 behind them changes.
 
 ## 4. Quality safeguards
@@ -259,7 +259,7 @@ manual 1.1 lists these terminal settings for it:
 | H5-05 CE detection | enabled |
 | H5-09 CE detection time | **2.0 s** |
 
-The ALC must keep writing, or `CE` appears. The default response is an alarm,
+The BAS must keep writing, or `CE` appears. The default response is an alarm,
 not a fault. This differs from the ACH580's 58.14 default (fault), which is a
 useful training contrast.
 

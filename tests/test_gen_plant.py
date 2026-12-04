@@ -151,7 +151,7 @@ def test_outage_transfer_staggered_and_inhibit():
     run(m, 8)
     assert ats(m, "ATS-1")["pos"] == "E" and ats(m, "ATS-4")["pos"] == "N"   # priority stagger
     run(m, 30)
-    assert [a["pos"] for a in m.ats] == ["E", "E", "N", "E"]   # ATS-3 held by the ALC
+    assert [a["pos"] for a in m.ats] == ["E", "E", "N", "E"]   # ATS-3 held by the BAS
     assert m.signals["ats3_norm_pos"] and not m.signals["ats3_emer_pos"] and not m.signals["ats3.live"]
     assert m.signals["sets_online"] == 4 and m.signals["gen_running"] and not m.signals["utility_avail"]
     m.inputs["ats3_xfer_inhibit"] = False

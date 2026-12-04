@@ -1,6 +1,6 @@
 # VAV box simulator (vav_rh)
 
-Single-duct VAV box with hot water reheat and no fan, per the ALC `vav_rh`
+Single-duct VAV box with hot water reheat and no fan, per the BAS `vav_rh`
 sequence. Equipment type `vav_rh` (`hvacsim/models/vav.py`), template
 `configs/templates/vav_rh.yaml`. Boxes are listed in a CSV schedule.
 
@@ -11,7 +11,7 @@ AHU-1 duct ─► flow cross ─► damper + integrated actuator ─► HW rehea
 
 ## Points (identical names in every VAV controller)
 
-| ALC point | Type | Name | Simulator side |
+| BAS point | Type | Name | Simulator side |
 |---|---|---|---|
 | Zone Temp | AI | `zone_temp_1` | written to the controller |
 | Zone Humidity | AV | `zone_humid_1` | written to the controller |
@@ -24,7 +24,7 @@ AHU-1 duct ─► flow cross ─► damper + integrated actuator ─► HW rehea
 
 The `_1` suffix is the same in every controller; it doesn't change from box
 to box. Software points (setpoints, airflow setpoint, heating mode,
-environmental index, alarms, schedule) live in the ALC program.
+environmental index, alarms, schedule) live in the BAS program.
 
 ## Physical behaviour
 
@@ -36,7 +36,7 @@ environmental index, alarms, schedule) live in the ALC program.
 | Zone | Lights 1.0 W/ft² and equipment 1.5 W/ft² when occupied (0.2 / 0.5 unoccupied), 250 Btu/h sensible + latent and CO2 per person. Perimeter zones (north/south/east/west) add envelope loss to the weather station's OAT and solar gain by orientation and time of day. The conference room fills only during meetings (9-11, 13-15:30). Interior zones have internal loads only |
 | Occupancy | People follow the building schedule: the AHU's `occ_days` / `occ_start` / `occ_end` when served by an AHU |
 | Setpoint adjust | The occupant moves a ± slider. The range is selectable **1-5 °F** (`stpt_adj_range`, per box in the CSV) |
-| Override button | Each push adds **30 min**, up to **120 min**. The contact closes momentarily so the ALC program sees each push. The simulator keeps the same timer so people are actually in the zone during an override |
+| Override button | Each push adds **30 min**, up to **120 min**. The contact closes momentarily so the BAS program sees each push. The simulator keeps the same timer so people are actually in the zone during an override |
 
 ## Tied to the AHU
 
@@ -70,7 +70,7 @@ configuration is another CSV in the same format, named in the host config:
 | `tag` | Instance name (required). Rows whose tag starts with `#` are skipped |
 | `sim_device` | Simulator BACnet device instance |
 | `mac` | Address on the host's virtual network (1-254) |
-| `controller_device` | **ALC VAV controller device ID** the box writes into |
+| `controller_device` | **BAS VAV controller device ID** the box writes into |
 | `controller_address` | Optional: controller IP, to skip Who-Is |
 | `description` | Free text |
 | any other column | An equipment parameter: `zone_type` (interior/north/south/east/west/conference), `area_sqft`, `box_max_cfm`, `people`, `reheat_gpm`, `duct_position`, `stpt_adj_range`, `stroke_s` |

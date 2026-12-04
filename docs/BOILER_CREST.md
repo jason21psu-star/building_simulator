@@ -30,9 +30,9 @@ Values not in either manual are marked *(A)*.
 | `boiler_hw_enable` | `false` | the boilers' hardwired Enable input is made (jumpered) |
 | `boiler` | `{}` | display settings by name, e.g. `{bas_timer_s: 60, anti_cycle_s: 120, demand_config: enable_bms}` |
 
-## Controlling it from the ALC (communication manual section 10)
+## Controlling it from the BAS (communication manual section 10)
 
-**What the ALC writes:**
+**What the BAS writes:**
 
 | Object | Value | Meaning |
 |---|---|---|
@@ -56,7 +56,7 @@ Values not in either manual are marked *(A)*.
 - If it lapses, the boiler **reverts to its own controls**: its hardwired
   Enable and its local setpoint (180 °F). With `boiler_hw_enable: false` it
   stops.
-- An ALC program that writes only on change will drop the boilers out. Keep
+- A BAS program that writes only on change will drop the boilers out. Keep
   writing, or set the network output's resend time below the timer.
 
 **Demand configuration** (`demand_config`):

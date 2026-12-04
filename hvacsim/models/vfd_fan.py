@@ -8,10 +8,10 @@ used on its own for drive start-up and troubleshooting training.
 Control is decided by the drive's own parameters, exactly like the real one:
 
   hardwired:  20.01 = in1_start, 28.11 = ai1_scaled
-              ALC BO -> DI1 terminal, ALC AO 0-10 V -> AI1 terminal,
-              RO2 (running) / RO3 (fault, inverted) / AO1 -> ALC inputs
+              BAS BO -> DI1 terminal, BAS AO 0-10 V -> AI1 terminal,
+              RO2 (running) / RO3 (fault, inverted) / AO1 -> BAS inputs
   fieldbus:   20.01 = fieldbus, 28.11 = efb_ref1
-              ALC writes BV RUN/STOP CMD and AV INPUT REF 1 over BACnet
+              BAS writes BV RUN/STOP CMD and AV INPUT REF 1 over BACnet
 """
 
 from __future__ import annotations

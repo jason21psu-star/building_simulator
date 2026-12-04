@@ -12,7 +12,7 @@ assumptions, marked *(A)*.
 | Item | Value |
 |---|---|
 | Device | 4010021, MAC 21 (5001:21), template `templates/doas.yaml`, type `doas` |
-| ALC controller | 240108 (trainee design) |
+| BAS controller | 240108 (trainee design) |
 | Water | cooling coil on CHP-1 East riser, preheat and reheat coils on HWP-1 East branch |
 | Power | ATS-4 |
 | Supply | **into AHU-1's mixing plenum** (`oa_from: DOAS-1` on AHU-1) |
@@ -44,7 +44,7 @@ EA ─[EA dmpr NC, ES]─ EF ─────────────────
 | AO (6) | `ph_vlv` (2-10 V, fails open), `clg_vlv`, `rh_vlv` (2-10 V), `sf_vfd_spd`, `ef_vfd_spd`, `whl_vfd_spd` (0-10 V) |
 | BO (5) | `oa_dmpr`, `ea_dmpr` (2-position, spring closed), `sf_ss`, `ef_ss`, `whl_ss` |
 
-The AIs and BIs are written into the ALC controller; their ALC object names
+The AIs and BIs are written into the BAS controller; their BAS object names
 end in `_1` (`oa_flow_1`, `frz_stat_1`, …). The AOs and BOs are the
 simulator's terminals and keep the names above.
 
@@ -180,4 +180,4 @@ wheel spanning both) is drawn above it. Screenshots:
 Wheel purge sector, plate heat exchangers, DX or
 electric heat sections, DOAS air straight into zones (it goes to an AHU or to
 one aggregate space), sharing one DOAS between several AHUs. Nothing has been
-tested against a real DOAS or ALC program.
+tested against a real DOAS or BAS program.

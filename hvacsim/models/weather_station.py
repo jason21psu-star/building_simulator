@@ -1,7 +1,7 @@
 """
 Weather station: outdoor air temperature and humidity for the whole host.
 
-It's its own BACnet device that the ALC system reads (Mode B). The *true*
+It's its own BACnet device that the BAS reads (Mode B). The *true*
 outdoor conditions are also shared with every other simulator on the host
 (unit heaters, the AHU, later the chiller and boiler), so the physics
 everywhere sees the same weather while the trainee's controllers see what the

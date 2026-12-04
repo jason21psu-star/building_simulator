@@ -142,7 +142,7 @@
 
   <div class="stack">
     <section class="panel" id="ctl_panel">
-      <h2>Controller link (simulator writes to ALC)</h2>
+      <h2>Controller link (simulator writes to BAS)</h2>
       <div class="row" style="margin-bottom:8px">
         <label>Device ID <input type="number" id="ctl_id" min="0" max="4194302"></label>
         <label>Address <input type="text" id="ctl_addr" placeholder="Who-Is"></label>
@@ -150,18 +150,18 @@
       </div>
       <div class="muted" id="ctl_status"></div>
       <table style="margin-top:8px">
-        <thead><tr><th>Point</th><th>ALC object</th><th class="v">Value</th><th>Status</th></tr></thead>
+        <thead><tr><th>Point</th><th>BAS object</th><th class="v">Value</th><th>Status</th></tr></thead>
         <tbody id="writes"></tbody>
       </table>
     </section>
 
     <section class="panel" id="demo_panel" hidden>
-      <h2>Demo ALC controllers (in-process)</h2>
+      <h2>Demo BAS controllers (in-process)</h2>
       <div id="demo"></div>
     </section>
 
     <section class="panel">
-      <h2>Commands (ALC writes to simulator)</h2>
+      <h2>Commands (BAS writes to simulator)</h2>
       <table>
         <thead><tr><th>Object</th><th>Present value</th><th>Priority array</th></tr></thead>
         <tbody id="commands"></tbody>

@@ -1,12 +1,12 @@
 # ===========================================================================
 #  Template: weather station (shared outdoor conditions)
 # ===========================================================================
-#  Its own BACnet device; the ALC system reads these objects (no writes into
+#  Its own BACnet device; the BAS reads these objects (no writes into
 #  the controller).  The true outdoor conditions also feed every other
 #  simulator on the host (unit heater OAT now, AHU mixing/coils later).
 #
 #  Remove the derived objects (dew point / enthalpy / wet bulb) if trainees
-#  should calculate them in the ALC program from temperature and RH.
+#  should calculate them in the BAS program from temperature and RH.
 # ===========================================================================
 
 model_name: Weather Station (simulated)

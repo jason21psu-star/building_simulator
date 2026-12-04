@@ -95,7 +95,7 @@ def vfd_fieldbus() -> List[Dict[str, Any]]:
     _run(m, 10, 0.2, 1, snaps, tag="permissive")
     m.set_input("efb_run_enable", True)
     _run(m, 30, 0.2, 2, snaps, tag="enable")
-    for i in range(40):                        # the ALC goes quiet
+    for i in range(40):                        # the BAS goes quiet
         m.set_input("efb_idle_s", float(i))
         m.step(1.0)
     snaps.append({"t": m.sim_time, "tag": "comm loss", **_snap(m)})

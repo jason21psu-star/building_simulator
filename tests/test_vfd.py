@@ -8,7 +8,7 @@ from bacpypes3.primitivedata import Real
 
 from hvacsim import bacnet_io
 from hvacsim.config import load_host_config
-from hvacsim.mockalc import MockController
+from hvacsim.mockbas import MockController
 from hvacsim.models import MODELS
 from hvacsim.models.vfd_fan import VfdFan
 from hvacsim.runner import DEMO_LAN, Host
@@ -372,9 +372,9 @@ async def _bacnet():
     cfg["host"]["speed"] = 20.0
     cfg["instances"][0]["equipment"]["params"]["comm_loss_time"] = 2.0   # SF-1 fieldbus
     host = Host(cfg, demo=True, demo_controllers=False)
-    alc = MockController(240110, bacnet_io.virtual_port(1, DEMO_LAN, host.ip_network, 0x20), name="ALC")
+    bas = MockController(240110, bacnet_io.virtual_port(1, DEMO_LAN, host.ip_network, 0x20), name="BAS")
     for name, obj in (("sf2_status_1", "binary-input,1"), ("sf2_fault_1", "binary-input,2"), ("sf2_speed_fb_1", "analog-input,1")):
-        alc.add_point(name, obj)
+        bas.add_point(name, obj)
     sf1, sf2 = host.units
     run_task = asyncio.create_task(host.run())
     try:
@@ -382,43 +382,43 @@ async def _bacnet():
         a1, a2 = f"5001:{sf1.cfg['mac']}", f"5001:{sf2.cfg['mac']}"
 
         # --- fieldbus: RUN/STOP CMD + INPUT REF 1, read OUTPUT FREQ back
-        await alc.app.write_property(a1, "binary-value,10", "present-value", BinaryPV.active, priority=10)
-        await alc.app.write_property(a1, "analog-value,16", "present-value", Real(50.0), priority=10)
-        # keep the fieldbus alive with polls, like WebCTRL does
+        await bas.app.write_property(a1, "binary-value,10", "present-value", BinaryPV.active, priority=10)
+        await bas.app.write_property(a1, "analog-value,16", "present-value", Real(50.0), priority=10)
+        # keep the fieldbus alive with polls, like a BAS front end does
         async def poll():
             while True:
-                await alc.app.read_property(a1, "analog-value,1", "present-value")
+                await bas.app.read_property(a1, "analog-value,1", "present-value")
                 await asyncio.sleep(0.5)
         poller = asyncio.create_task(poll())
         assert await wait_for(lambda: abs(sf1.model.signals["output_freq"] - 30.0) < 0.3, 10)
-        freq = await alc.app.read_property(a1, "analog-value,1", "present-value")
+        freq = await bas.app.read_property(a1, "analog-value,1", "present-value")
         assert float(freq) == pytest.approx(30.0, abs=0.3)
-        name = await alc.app.read_property(a1, "analog-value,16", "object-name")
+        name = await bas.app.read_property(a1, "analog-value,16", "object-name")
         assert str(name) == "INPUT REF 1"
 
         # parameter object: write ACCEL1 TIME over BACnet
-        await alc.app.write_property(a1, "analog-value,23", "present-value", Real(45.0))
+        await bas.app.write_property(a1, "analog-value,23", "present-value", Real(45.0))
         assert await wait_for(lambda: sf1.model.p["accel_time_1"] == 45.0, 3)
 
         # comm loss: stop polling -> fault 6681 after 58.16 (2 s), visible as LAST FLT
         poller.cancel()
         assert await wait_for(lambda: sf1.model.signals["fault_code"] == 6681, 8)
-        last = await alc.app.read_property(a1, "analog-value,18", "present-value")
+        last = await bas.app.read_property(a1, "analog-value,18", "present-value")
         assert float(last) == 6681
         # reset over BACnet (rising edge on FAULT RESET)
-        await alc.app.write_property(a1, "binary-value,14", "present-value", BinaryPV.active, priority=10)
+        await bas.app.write_property(a1, "binary-value,14", "present-value", BinaryPV.active, priority=10)
         assert await wait_for(lambda: sf1.model.signals["fault_code"] == 0, 3)
 
-        # --- hardwired: ALC network outputs write the DI1 / AI1 terminals
-        await alc.app.write_property(a2, "binary-value,1001", "present-value", BinaryPV.active, priority=10)
-        await alc.app.write_property(a2, "analog-value,1001", "present-value", Real(70.0), priority=10)
-        assert await wait_for(lambda: alc.value("sf2_status_1") is True, 10), "RO2 status never reached sf2_status"
-        assert await wait_for(lambda: (alc.value("sf2_speed_fb_1") or 0) > 69, 10)
-        assert alc.value("sf2_fault_1") is True     # RO3 closed = healthy
+        # --- hardwired: BAS network outputs write the DI1 / AI1 terminals
+        await bas.app.write_property(a2, "binary-value,1001", "present-value", BinaryPV.active, priority=10)
+        await bas.app.write_property(a2, "analog-value,1001", "present-value", Real(70.0), priority=10)
+        assert await wait_for(lambda: bas.value("sf2_status_1") is True, 10), "RO2 status never reached sf2_status"
+        assert await wait_for(lambda: (bas.value("sf2_speed_fb_1") or 0) > 69, 10)
+        assert bas.value("sf2_fault_1") is True     # RO3 closed = healthy
         sf2.model.set_fault("sto_open", True)
-        assert await wait_for(lambda: alc.value("sf2_fault_1") is False, 5)
-        assert await wait_for(lambda: alc.value("sf2_status_1") is False, 5)
+        assert await wait_for(lambda: bas.value("sf2_fault_1") is False, 5)
+        assert await wait_for(lambda: bas.value("sf2_status_1") is False, 5)
     finally:
         run_task.cancel()
-        alc.app.close()
+        bas.app.close()
         host.close()

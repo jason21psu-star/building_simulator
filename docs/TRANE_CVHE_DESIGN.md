@@ -35,7 +35,7 @@ Values not in either document are marked *(A)*.
 | Setpoint | `REM LEAVING CH LIQ TEMP SP` AV1 | `Chilled Water Setpoint` AV-10100 (BAS arbitration); `Active Chilled Water Setpoint` AI-10100 shows what is used |
 | Limit | `REM MOTOR CURRENT SP` (% FLA) | `Demand Limit Setpoint` AV-10101 (% RLA); `Active Demand Limit Setpoint` AI-10209 |
 | Start decision | starts when commanded, if flow and anti-recycle allow | **Differential to start / stop**: in Auto it starts only if leaving water is above setpoint + differential to start, and stops when it is below setpoint − differential to stop (`BAS Cooling Differential to Start/Stop` AV-10104 / 10105) |
-| Pumps | the plant's own (ALC) | The chiller has **evaporator and condenser water pump relays**: `Evaporator Water Pump Request` BI-10114, `Condenser Water Pump Request` BI-10116, plus BAS overrides BV-10102 / 10103 |
+| Pumps | the plant's own (BAS) | The chiller has **evaporator and condenser water pump relays**: `Evaporator Water Pump Request` BI-10114, `Condenser Water Pump Request` BI-10116, plus BAS overrides BV-10102 / 10103 |
 | Flow | flow switches, cycling shutdown | **Flow must be proven within 4 min 15 s** of the pump relay (6 s filter), or diagnostic `Evaporator / Condenser Water Flow Overdue` |
 | Capacity | VSD speed, then pre-rotation vanes | **Inlet guide vanes** (`Inlet Guide Vane 1 Percent Open` AI-10134), constant speed, wye-delta starter *(question 2)* |
 | Status | operation code MSV (160 states) | `Running Mode` MI-10100 (Off / Start / Run / Pre-Shutdown / Service), `Operating Mode` MI-10101, `Chiller Setpoint Source` MI-10102 |
@@ -113,14 +113,14 @@ documents)*. The BAS can write them (AV-10104 / 10105).
 ## 4. Pumps: who commands them *(question 3)*
 
 On a real CenTraVac job, the chiller's pump relays often start the pumps. In
-this plant, the **ALC controls the pumps** (they're on drives with ALC
+this plant, the **BAS controls the pumps** (they're on drives with BAS
 start/stop).
 
 *Default:*
-- Keep the ALC in control of the pumps.
-- The chiller's relays are read-only points (BI-10114 / BI-10116) the ALC can
+- Keep the BAS in control of the pumps.
+- The chiller's relays are read-only points (BI-10114 / BI-10116) the BAS can
   use.
-- If the ALC doesn't establish flow within 4 min 15 s of the chiller's
+- If the BAS doesn't establish flow within 4 min 15 s of the chiller's
   request, the chiller raises Flow Overdue.
 - The trainee has to sequence the pumps with the chiller's requests, which is
   real CenTraVac integration work.
@@ -177,7 +177,7 @@ Manual-reset diagnostics block a start until reset (IOM page 86).
 - The points list sends the BAS timeout rules to BAS-SVP083 (not provided).
 - *Default (A):* the chiller keeps the last BAS-written values, as a BACnet
   priority array does.
-- The ALC sees the device go offline.
+- The BAS sees the device go offline.
 - It is the opposite of the Crest, which reverts to local control after its
   timer. Comparing the two is a good training point.
 
@@ -190,7 +190,7 @@ These stay with the plant, as the York's do:
 - **Emergency Stop** input: closed for normal, BI-10101.
 
 The plant gets two new binary inputs per Trane chiller, both closed by
-default: `chN_ext_auto_stop` and `chN_estop`. They can be wired from an ALC
+default: `chN_ext_auto_stop` and `chN_estop`. They can be wired from a BAS
 BO, or left made *(question 4)*.
 
 The relay outputs appear as BACnet points:
@@ -281,10 +281,10 @@ BACnet/IP through the Symbio).
    making a mixed plant; the template default stays York.
 2. **Drive.** *Default:* constant speed with IGVs and a wye-delta starter
    (classic CVHE), with an IGV part-load curve. Alternative: AFD option.
-3. **Pumps.** *Default:* the ALC keeps control of the pumps; the chiller's
+3. **Pumps.** *Default:* the BAS keeps control of the pumps; the chiller's
    pump requests are readable, and Flow Overdue enforces the 4 min 15 s.
 4. **Hardwired External Auto Stop / E-stop.** *Default:* two plant inputs per
-   Trane chiller, closed (made) unless the ALC opens them.
+   Trane chiller, closed (made) unless the BAS opens them.
 5. **BAS comm loss.** *Default (A):* last written values held; no timeout.
 6. **Modbus.** *Default:* also register a Modbus variant (32-bit floats).
 7. **Timers not in the documents.** *Default (A):*

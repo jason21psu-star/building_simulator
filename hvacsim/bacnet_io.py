@@ -12,11 +12,11 @@ Network layout (one host = one IP address):
 
 Each equipment instance is its own BACnet device:
 
-1. SERVER - the ALC controller's network output microblocks write to the
+1. SERVER - the BAS controller's network outputs write to the
    instance's commandable objects (e.g. BO-1 valve command).  Read-only
    "monitor" objects expose the simulator's internal state.
 
-2. CLIENT - the instance writes sensor values into the ALC controller's
+2. CLIENT - the instance writes sensor values into the BAS controller's
    physical inputs (Out_Of_Service).  Controller objects are found by
    BACnet object name (e.g. fan_amps_1) or given as a fixed object ID.
 
@@ -604,7 +604,7 @@ class NameDirectory:
 
 
 # ---------------------------------------------------------------------------
-# Client side: writing into the ALC controller
+# Client side: writing into the BAS controller
 # ---------------------------------------------------------------------------
 
 
@@ -654,9 +654,9 @@ ALC_NAME_SUFFIX = "_1"
 
 
 def alc_name(name: str) -> str:
-    """BACnet object name of a point in an ALC controller.
+    """BACnet object name of a point in a BAS controller.
 
-    Every point the simulator writes into an ALC controller is named with a
+    Every point the simulator writes into a BAS controller is named with a
     trailing _1, the way the ALC programming tool names a microblock's
     first instance (ma_temp -> ma_temp_1).  Names that already end in _1
     are unchanged, so templates may spell the full name.

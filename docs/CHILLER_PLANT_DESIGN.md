@@ -54,7 +54,7 @@ Open items are listed in section 13.
 
 **BACnet interface.** One simulated device per chiller, with the object list taken from the YORK BAS points list:
 
-- **Written by ALC:**
+- **Written by BAS:**
   - `REM RUN STOP CMD` BV1
   - `REM LEAVING CH LIQ TEMP SP` AV1
   - `REM MOTOR CURRENT SP` AV2
@@ -82,7 +82,7 @@ Open items are listed in section 13.
    - **Low evaporator flow at load:** high chiller ΔT and low evaporator pressure, giving warning 4 and then safety 1.
    - **Low condenser flow:** high condenser pressure, giving warning 5 and then safety 5.
    - **Evaporator overflow:** low ΔT and high evaporator ΔP.
-9. **Hardwired chiller points:** none. A gateway failure means ALC loses control of the chiller.
+9. **Hardwired chiller points:** none. A gateway failure means BAS loses control of the chiller.
 
 **Faults:**
 - Flow switch failed open
@@ -222,7 +222,7 @@ The plant has 18 motorized valves. Each has a BO command, an open end switch and
 - **Power model:** utility, UPS and (future) generator supplies, so generators can be added later and power all equipment. The UPS bridges the building to generator power.
 - **On UPS:**
   - Secondary pump VFDs
-  - Plant ALC controllers and sensors
+  - Plant BAS controllers and sensors
   - Tank valve actuators
 
   Runtime is unlimited.
@@ -236,15 +236,15 @@ The plant has 18 motorized valves. Each has a BO command, an open end switch and
 - **Trigger:** Utility Fail and Restore buttons on the web page, with an optional duration. It applies to the whole host.
 - **When power fails:**
   - **Chillers:** the compressors coast and the chillers' BACnet devices go offline.
-  - **Drives not on UPS:** these lose power, so status drops to 0 A while ALC's commands stay on.
+  - **Drives not on UPS:** these lose power, so status drops to 0 A while the BAS's commands stay on.
   - **Secondary flow:** comes entirely from the tanks.
 - **When power returns:**
   - **Drives:** ACH580s restart if their start command is still on (level start). A controlled restart depends on the trainees' logic using `utility_power`.
   - **Chillers:** return with cycling code 5, then the 150 s coastdown, anti-recycle and 50 s pre-lube.
 
-## 10. ALC controllers and simulated devices
+## 10. BAS controllers and simulated devices
 
-| ALC controller | Device | Serves | Simulator I/O device (MAC) |
+| BAS controller | Device | Serves | Simulator I/O device (MAC) |
 |---|---|---|---|
 | CHW plant | 241001 | Chiller BACnet integration (all three), PCHWPs, chiller isolation valves, primary/condenser header sensors and flow meters, `utility_power` | 4010041 (41) |
 | Secondary | 241002 | SCHWPs, plant DP, secondary temperatures and flow | 4010042 (42) |
@@ -254,7 +254,7 @@ The plant has 18 motorized valves. Each has a BO command, an open end switch and
 | West riser | 241012 | `chw_remote_dp` | written by the plant simulator |
 
 - **Chiller devices:** CH-1..3 are simulated devices 4010031–4010033 (MACs 31–33), each serving the YORK object list.
-- **I/O devices:** each I/O device acts as the field wiring of one ALC controller. ALC network outputs write to it.
+- **I/O devices:** each I/O device acts as the field wiring of one BAS controller. BAS network outputs write to it.
 - **Moving equipment:** each CSV row's `controller_device` decides which controller, and therefore which I/O device, its points belong to.
 
 ## 11. Point names
@@ -304,7 +304,7 @@ Every file has `tag` and `controller_device`. Blank cells keep the default, `#` 
    - Anti-recycle timer: 30 min start-to-start.
    - Low-temperature cycling: shuts down at 4 °F below setpoint, restarts at setpoint.
    - Remote-setpoint behaviour.
-3. Nothing has been tested against a real OptiView / E-Link gateway or ALC integration yet.
+3. Nothing has been tested against a real OptiView / E-Link gateway or BAS integration yet.
 
 ## 14. How it is simulated
 

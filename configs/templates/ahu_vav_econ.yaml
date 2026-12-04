@@ -1,11 +1,11 @@
 # ===========================================================================
 #  Template: VAV AHU with economizer, 4-fan supply array, return fan
-#  (ALC vav_ahu_econ; physical design in docs/AHU_DESIGN.md)
+#  (vav_ahu_econ; physical design in docs/AHU_DESIGN.md)
 # ===========================================================================
-#  Simulator objects the ALC network outputs write (the "wires" to the unit):
+#  Simulator objects the BAS network outputs write (the "wires" to the unit):
 #    AO 1-10  2-10 V valves/dampers and 0-10 V drive speeds, as % of 10 V
 #    BO 1-6   start/stop relays and humidifier enable
-#  Values the simulator writes into the ALC controller (by object name):
+#  Values the simulator writes into the BAS controller (by object name):
 #    18 AI (sensors, CT amps, VFD feedback) and 9 BI (safeties, VFD faults)
 #  Contacts: True = closed = NORMAL for safeties, RO3 closed = healthy drive.
 #
@@ -41,7 +41,7 @@ equipment:
     sf_drive: {}                      # ACH580 parameter overrides for SF-1..4, e.g. {accel_time_1: 45}
     rf_drive: {}                      # ACH580 parameter overrides for the return fan
 
-# --- Terminal objects the ALC controller writes (network outputs) -----------
+# --- Terminal objects the BAS controller writes (network outputs) -----------
 commands:
   - { object: "analog-output,1", name: ma_dmpr, input: ma_dmpr, units: percent, description: "Mixed air dampers (2-10 V), % of 10 V" }
   - { object: "analog-output,2", name: ph_vlv, input: ph_vlv, units: percent, description: "Preheat valve (2-10 V, NO), % of 10 V" }
@@ -60,7 +60,7 @@ commands:
   - { object: "binary-output,5", name: sf3_ss, input: sf3_ss, description: "Supply fan 3 start/stop", active_text: ON, inactive_text: "OFF" }
   - { object: "binary-output,6", name: sf4_ss, input: sf4_ss, description: "Supply fan 4 start/stop", active_text: ON, inactive_text: "OFF" }
 
-# --- Values written into the ALC controller (found by object name) ----------
+# --- Values written into the BAS controller (found by object name) ----------
 controller:
   min_interval: 1.0
   writes:

@@ -116,9 +116,9 @@
 
       const devView = d => vview(g, Object.keys(L.tags || {}).find(k => L.tags[k] === d.name) || '');
       $('hp_dev').innerHTML = (s.devices || []).map(d => `<tr><td><b>${d.name}</b></td><td>device ${d.device_instance} · ${d.address}</td>
-        <td>${d.kind === 'boiler' ? (devView(d).integration || 'boiler BMS objects') : 'I/O for ALC ' + d.controller} · ${d.objects} objects</td>
+        <td>${d.kind === 'boiler' ? (devView(d).integration || 'boiler BMS objects') : 'I/O for BAS ' + d.controller} · ${d.objects} objects</td>
         <td>${d.offline ? pill('OFFLINE', 'err') : pill('online', 'on')}</td></tr>`).join('') +
-        (s.controllers || []).map(c => `<tr><td>ALC ${c.device_instance}</td><td colspan="2" class="muted">${c.status}</td>
+        (s.controllers || []).map(c => `<tr><td>BAS ${c.device_instance}</td><td colspan="2" class="muted">${c.status}</td>
         <td>${c.ok === c.points ? pill(c.ok + '/' + c.points + ' writes OK', 'on') : pill(c.ok + '/' + c.points + ' writes OK', 'err')}</td></tr>`).join('');
     },
   };

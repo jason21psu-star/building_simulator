@@ -30,7 +30,7 @@ the two YORK YKs. Vendor settings go under the plant's `chiller:`, e.g.
 | `evap_pump_off_delay_min` | 1 *(A)* | evaporator pump off delay (0-30 min) |
 | `diff_to_start_f` / `diff_to_stop_f` | 2 / 2 *(A)* | cooling differentials (the BAS can write them) |
 
-## Controlling it from the ALC
+## Controlling it from the BAS
 
 | Object | Meaning |
 |---|---|
@@ -50,7 +50,7 @@ the two YORK YKs. Vendor settings go under the plant's `chiller:`, e.g.
   once the restart inhibit has expired.
 - It stops when leaving water is below setpoint − differential to stop.
 
-**The pumps stay under ALC control on this plant.** Read the chiller's pump
+**The pumps stay under BAS control on this plant.** Read the chiller's pump
 requests (BI-10114 / BI-10116) and run the pumps to suit them.
 
 **Hardwired contacts** (on the I/O device of the chiller's controller, as
@@ -58,7 +58,7 @@ BOs):
 - `ch3_ext_auto_stop`: External Auto Stop, closed = normal;
 - `ch3_estop`: Emergency Stop, closed = normal.
 
-Both are closed unless the ALC opens them.
+Both are closed unless the BAS opens them.
 
 ## Sequence (IOM figures 50-56)
 

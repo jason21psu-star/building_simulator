@@ -8,7 +8,7 @@ Natural gas generator plant (docs/GENERATOR_DESIGN.md).
 The generators and the paralleling master are Modbus TCP units (Mode B,
 hvacsim/modbus_tcp.py, register maps from Cummins A029X159); the ATS position
 contacts, transfer inhibits, utility-available, generator-running and load-shed
-points are hardwired to an ALC controller (Mode A, simulator I/O device).
+points are hardwired to a BAS controller (Mode A, simulator I/O device).
 """
 
 from __future__ import annotations
@@ -234,7 +234,7 @@ class GenPlant(EquipmentModel):
 
         for a in self.rows["ats"]:
             pre, tag, dev = a["pre"], a["tag"], a["controller_device"]
-            inputs.append(SignalDef(f"{pre}_xfer_inhibit", "binary", description=f"{tag} transfer inhibit (ALC output)",
+            inputs.append(SignalDef(f"{pre}_xfer_inhibit", "binary", description=f"{tag} transfer inhibit (BAS output)",
                                     default=False))
             ctl(dev)["bo"].append(f"{pre}_xfer_inhibit")
             for k, d in (("norm_pos", "normal position contact (closed = on normal)"),
@@ -562,7 +562,7 @@ class GenPlant(EquipmentModel):
                         a["status"] = "Transferred to emergency (open transition)"
                 else:
                     a["timer"] = 0.0
-                    a["status"] = ("Transfer inhibited by ALC" if inhibit else
+                    a["status"] = ("Transfer inhibited by BAS" if inhibit else
                                    "Fails to transfer" if stuck else "Waiting for generator bus")
             elif pos == "E":
                 if u and not bus_ok:
@@ -572,7 +572,7 @@ class GenPlant(EquipmentModel):
                         a["status"] = "Bus lost - open transfer to normal"
                 elif u:
                     if inhibit or stuck:
-                        a["status"] = "Retransfer inhibited by ALC" if inhibit else "Fails to transfer"
+                        a["status"] = "Retransfer inhibited by BAS" if inhibit else "Fails to transfer"
                     else:
                         a["retx"] += h
                         left = float(a["retransfer_delay_min"]) * 60.0 - a["retx"]

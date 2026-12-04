@@ -38,7 +38,7 @@ Register numbers, scaling and fault codes below come from these. Values marked
 - **Transfer to generators:** open transition.
 - **Transfer back to utility:** closed transition (make-before-break, ≤ 100 ms overlap).
   - If sync fails within 60 s, it falls back to open transition.
-- **ALC transfer inhibit:** each ATS has a hardwired input that holds it on its present source.
+- **BAS transfer inhibit:** each ATS has a hardwired input that holds it on its present source.
 
 ## 2. Interface: Modbus TCP (Mode B) + hardwired ATS points (Mode A)
 
@@ -207,7 +207,7 @@ The master also carries the **load shed level** (0–4) and the **sets online** 
   - Voltage dips with it.
 - **Overload:**
   - Above about 105 % of online capacity, frequency sags.
-  - The master sheds the lowest-priority ATS: ATS-4 building, then ATS-3 HW, then ATS-2 CHW. It opens that ATS to neutral and raises the load shed signal to the ALC.
+  - The master sheds the lowest-priority ATS: ATS-4 building, then ATS-3 HW, then ATS-2 CHW. It opens that ATS to neutral and raises the load shed signal to the BAS.
   - If frequency stays below about 55 Hz for more than 10 s, sets trip on 1448 underfrequency.
 - **Utility returns:**
   - After 30 min stable (adjustable per ATS), each ATS does a closed-transition retransfer, unless inhibited.
@@ -230,9 +230,9 @@ Each ATS carries the live kW of the equipment behind it:
   - An instance loses power while its ATS has no live source: during the open-transition gap, or when shed.
   - CHP-1's UPS loads (secondary pumps, controllers) stay on ATS-1 behind the UPS, as they do now.
 
-## 8. ALC controller and devices
+## 8. BAS controller and devices
 
-| ALC controller | Interface | Points |
+| BAS controller | Interface | Points |
 |---|---|---|
 | 243001 | Modbus TCP to the host IP, port 502, unit IDs 1-5 | generator and master registers |
 | 243001 | Hardwired, simulator I/O device 4010071 (MAC 71) | `atsN_norm_pos`, `atsN_emer_pos` (BI), `atsN_xfer_inhibit` (BO), `utility_avail`, `gen_running`, `load_shed` (BI) |
@@ -251,7 +251,7 @@ Adding a generator or ATS is a row. Which instances an ATS feeds is set on each 
 
 ## 10. Demo logic and web page
 
-**Demo logic** (demo mode only). The mock ALC controller polls the generators and master over Modbus TCP, which exercises the real server. It:
+**Demo logic** (demo mode only). The mock BAS controller polls the generators and master over Modbus TCP, which exercises the real server. It:
 - holds transfer inhibit on ATS-2 and ATS-3 until the bus has carried ATS-1 and ATS-4 for 30 s;
 - then releases them 30 s apart;
 - drops non-critical loads on load shed.
@@ -267,7 +267,7 @@ Adding a generator or ATS is a row. Which instances an ATS feeds is set on each 
 
 1. The generator model (C1000N6C) and its timings are assumptions. The register map and fault codes come from the Cummins documents.
 2. The DMC 1500 has no load-shed-level or sets-online registers in the manual. They use a spare block (40900-40909) until the real switchgear points list is available.
-3. Nothing has been tested against a real ALC Modbus TCP integration yet. The register layout should be checked once with the ALC Modbus driver (register numbering 4xxxx vs 0-based).
+3. Nothing has been tested against a real BAS Modbus TCP integration yet. The register layout should be checked once with the BAS Modbus driver (register numbering 4xxxx vs 0-based).
 4. **Fault codes not in the manual's PC 3.x bitmaps:** 146, 151, 143, 1452
    (breaker fail to close), 1457 (fail to synchronize) and 2678 (charger AC
    failure) are standard Cummins codes. They appear in 40012 and the NFPA 110
@@ -299,7 +299,7 @@ Adding a generator or ATS is a row. Which instances an ATS feeds is set on each 
 - **Shedding:** overload held for 3 s sheds the ATS with the highest shed
   order. Shed ATSs come back one at a time once there is 20 % headroom for
   30 s.
-- **Demo logic** (`mockalc.GenPlantDemoLogic`) polls the Modbus server over
-  TCP like an ALC Modbus driver. It drives the transfer inhibits through the
+- **Demo logic** (`mockbas.GenPlantDemoLogic`) polls the Modbus server over
+  TCP like a BAS Modbus driver. It drives the transfer inhibits through the
   I/O device over BACnet.
 

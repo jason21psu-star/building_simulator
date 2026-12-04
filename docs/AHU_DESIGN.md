@@ -60,7 +60,7 @@ simulators exist.
 
 Freezestat, high static switch, RA smoke and SA smoke are each:
 
-1. monitored by the ALC controller on their own **BI** (aux contact), and
+1. monitored by the BAS controller on their own **BI** (aux contact), and
 2. wired in **series** into **DI4** of every drive (SF-1…4 and RF), set as
    **20.41 Start interlock 1 = DI4** (the ACH580 default). An open start
    interlock prevents starting **and stops a running drive**.
@@ -102,7 +102,7 @@ differential (assumed 5 % RH).
 ## 5. Valves and dampers
 
 - **Signal convention (decided):** analog terminal objects are written as
-  **% of 10 V**, the voltage the ALC's physical AO would put on the wire.
+  **% of 10 V**, the voltage the BAS controller's physical AO would put on the wire.
   Valves and dampers are 2-10 V, so closed = 2 V = **20** and open =
   10 V = **100**. The drives keep the ACH580 default **AI1 = 0-10 V**
   (0 = 0 Hz … 100 = 60 Hz).
@@ -125,7 +125,7 @@ model below covers the rest of the design airflow (design cfm minus the
 boxes' `box_max_cfm`).
 
 
-The VAV boxes will report damper positions to the ALC program themselves, so
+The VAV boxes will report damper positions to the BAS program themselves, so
 the AHU simulator does **not** provide any reset data. For duct static
 pressure only, it models the VAV boxes as one aggregate:
 
@@ -145,14 +145,14 @@ pressure only, it models the VAV boxes as one aggregate:
 ## 7. Weather station (new simulated device)
 
 A separate equipment type, `weather_station`, is its own BACnet device on
-the virtual network. The ALC system reads it (no writes into the controller),
+the virtual network. The BAS reads it (no writes into the controller),
 and every simulator on the host uses the same outdoor conditions:
 - the AHU: OA temp and enthalpy for mixing, coil loads, economizer behaviour
 - later the chiller, boiler and zones
 
 Objects: OA temperature and OA RH (AI). Dew point and enthalpy (AV) are
 optional and can be turned off in the template, so trainees calculate
-enthalpy in the ALC program.
+enthalpy in the BAS program.
 
 Weather profile: **fixed values by default** (decided), adjustable live from
 the web page. A daily cycle or scripted scenario can be added later.
@@ -160,31 +160,31 @@ the web page. A daily cycle or scripted scenario can be added later.
 ## 8. Points list (revised for the 4-fan array)
 
 Names follow the confirmed convention.
-- **Inputs:** the simulator writes them into the ALC controller's objects
+- **Inputs:** the simulator writes them into the BAS controller's objects
   with these names, found by object name.
-- **Outputs:** the ALC network outputs write simulator terminal objects; the
+- **Outputs:** the BAS network outputs write simulator terminal objects; the
   names listed are the simulator objects' names.
 
-| ALC point | Type | Name | Simulator side |
+| BAS point | Type | Name | Simulator side |
 |---|---|---|---|
-| Mixed Air Temp | AI | `ma_temp` | written to ALC |
-| Prefilter Differential Pressure | AI | `pf_dp` | written to ALC |
-| Return Air CO2 | AI | `ra_co2` | written to ALC |
-| Return Air Humidity | AI | `ra_rh` | written to ALC |
-| Return Air Temp | AI | `ra_temp` | written to ALC |
-| Supply Air Humidity | AI | `sa_rh` | written to ALC |
-| Supply Air Static Pressure | AI | `sa_static` | written to ALC |
-| Supply Air Temp | AI | `sa_temp` | written to ALC |
-| Return Fan Amps | AI | `rf_amps` | written to ALC (CT, 0-30 A) |
-| Return Fan VFD Feedback | AI | `rf_vfd_fb` | written to ALC (drive AO1) |
-| Supply Fan 1-4 Amps | 4 × AI | `sf1_amps` … `sf4_amps` | written to ALC (CT per fan, 0-30 A) |
-| Supply Fan 1-4 VFD Feedback | 4 × AI | `sf1_vfd_fb` … `sf4_vfd_fb` | written to ALC (drive AO1 per fan) |
-| Freezestat | BI | `frz_stat` | written to ALC |
-| High Static Shutdown | BI | `hi_static` | written to ALC |
-| Return Air Smoke Detector | BI | `ra_smoke` | written to ALC |
-| Supply Air Smoke Detector | BI | `sa_smoke` | written to ALC |
-| Return Fan VFD Fault | BI | `rf_vfd_flt` | written to ALC (RF drive RO3) |
-| Supply Fan 1-4 VFD Fault | 4 × BI | `sf1_vfd_flt` … `sf4_vfd_flt` | written to ALC (each drive RO3) |
+| Mixed Air Temp | AI | `ma_temp` | written to BAS |
+| Prefilter Differential Pressure | AI | `pf_dp` | written to BAS |
+| Return Air CO2 | AI | `ra_co2` | written to BAS |
+| Return Air Humidity | AI | `ra_rh` | written to BAS |
+| Return Air Temp | AI | `ra_temp` | written to BAS |
+| Supply Air Humidity | AI | `sa_rh` | written to BAS |
+| Supply Air Static Pressure | AI | `sa_static` | written to BAS |
+| Supply Air Temp | AI | `sa_temp` | written to BAS |
+| Return Fan Amps | AI | `rf_amps` | written to BAS (CT, 0-30 A) |
+| Return Fan VFD Feedback | AI | `rf_vfd_fb` | written to BAS (drive AO1) |
+| Supply Fan 1-4 Amps | 4 × AI | `sf1_amps` … `sf4_amps` | written to BAS (CT per fan, 0-30 A) |
+| Supply Fan 1-4 VFD Feedback | 4 × AI | `sf1_vfd_fb` … `sf4_vfd_fb` | written to BAS (drive AO1 per fan) |
+| Freezestat | BI | `frz_stat` | written to BAS |
+| High Static Shutdown | BI | `hi_static` | written to BAS |
+| Return Air Smoke Detector | BI | `ra_smoke` | written to BAS |
+| Supply Air Smoke Detector | BI | `sa_smoke` | written to BAS |
+| Return Fan VFD Fault | BI | `rf_vfd_flt` | written to BAS (RF drive RO3) |
+| Supply Fan 1-4 VFD Fault | 4 × BI | `sf1_vfd_flt` … `sf4_vfd_flt` | written to BAS (each drive RO3) |
 | Cooling Valve | AO | `clg_vlv` | simulator terminal, % of 10 V (2-10 V) |
 | Heating Valve | AO | `htg_vlv` | simulator terminal, % of 10 V (2-10 V) |
 | Preheating Valve | AO | `ph_vlv` | simulator terminal, % of 10 V (2-10 V) |
@@ -199,7 +199,7 @@ Names follow the confirmed convention.
 Hardware totals: **18 AI, 10 AO, 9 BI, 6 BO = 43** (was 28).
 - OA temp and RH come from the weather station.
 - The humidifier high-limit humidistat is hardwired only and isn't a point.
-- Software points (setpoints, fan status BVs, alarms) live in the ALC
+- Software points (setpoints, fan status BVs, alarms) live in the BAS
   program, not the simulator.
 
 ## 9. BACnet layout
@@ -232,7 +232,7 @@ Decided in review:
 |---|---|
 | Analog terminal convention | % of 10 V (closed 2-10 V valve = 20) |
 | Drive speed signal | ACH580 default AI1 = 0-10 V |
-| ALC object names | Convention in section 8 (`ma_temp`, `sa_static`, `sf1_amps` …) |
+| BAS object names | Convention in section 8 (`ma_temp`, `sa_static`, `sf1_amps` …) |
 | Zone demand for duct static | Occupancy schedule |
 | Weather default | Fixed values |
 | Supply fan size | 8,000 cfm each (N+1) |
@@ -260,7 +260,7 @@ Still open:
 | Building | Aggregate zone: lights and equipment, people (sensible, latent, CO2), envelope UA to the weather station's OAT, supply air. VAV reheat / perimeter heat holds the zone heating setpoint. Return air = zone + plenum gain from lights |
 | Clock | Simulated date/time starts at the host's local time (or `clock_start`) and runs at the host speed. It drives the occupancy schedule |
 | Contacts | Safety BIs are written as contact state, True = closed = normal. Drive fault BIs are RO3 *Fault (-1)*, True = healthy |
-| Demo logic | `--demo` runs a minimal AHU program (`AhuDemoLogic` in `hvacsim/mockalc.py`): duct static PI on the fan speeds, return fan at 80 %, SAT 55 °F, preheat to MAT 45 °F, minimum OA. It's only there to show the simulator working; trainees write the real sequence |
+| Demo logic | `--demo` runs a minimal AHU program (`AhuDemoLogic` in `hvacsim/mockbas.py`): duct static PI on the fan speeds, return fan at 80 %, SAT 55 °F, preheat to MAT 45 °F, minimum OA. It's only there to show the simulator working; trainees write the real sequence |
 
 **Not simulated yet:** reverse rotation of a windmilling fan when its drive
 restarts; economizer enthalpy effects beyond the mixing; zone-level detail

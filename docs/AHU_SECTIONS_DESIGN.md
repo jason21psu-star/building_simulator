@@ -329,7 +329,7 @@ passing.
    AHU-1's numbers identical. A general solver can come later if a layout
    needs it (e.g. a relief fan and a return fan together).
 3. **Station 1.** *Default:*
-   - add **DOAS-1** (device 4010021, MAC 21, its own ALC controller);
+   - add **DOAS-1** (device 4010021, MAC 21, its own BAS controller);
    - give AHU-1 a **ducted inlet** from DOAS-1 (`oa_from: DOAS-1`) with an
      isolation damper (BO `doas_dmpr`, end switch BI `doas_dmpr_es`) and an
      entering air temperature (AI `doas_temp`);

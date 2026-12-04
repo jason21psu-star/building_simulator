@@ -6,10 +6,10 @@ and every equipment instance in the config is its own BACnet device there.
 
 Command-line overrides:
   --address 192.168.1.51/24     host IP address (BACnet/IP, port 47808 default)
-  --controller UH-1-SIM=240115  point an instance at a different ALC controller
+  --controller UH-1-SIM=240115  point an instance at a different BAS controller
   --web-port 8081               web page port
   --speed 10                    run the physics 10x faster than real time
-  --demo                        no network: in-process mock ALC controllers
+  --demo                        no network: in-process mock BAS controllers
 """
 
 from __future__ import annotations
@@ -274,19 +274,19 @@ class Host:
         return wx
 
     def _build_demo_controllers(self):
-        from .mockalc import AhuDemoLogic, DoasDemoLogic, MockController, Thermostat, VavDemoLogic
+        from .mockbas import AhuDemoLogic, DoasDemoLogic, MockController, Thermostat, VavDemoLogic
 
         mocks: Dict[int, MockController] = {}
 
         def mock_for(dev: int) -> MockController:
             if dev not in mocks:
                 port = bacnet_io.virtual_port(1, DEMO_LAN, self.ip_network, 0x10 + len(mocks))
-                mocks[dev] = MockController(dev, port, name=f"ALC-DEMO-{dev}")
+                mocks[dev] = MockController(dev, port, name=f"BAS-DEMO-{dev}")
             return mocks[dev]
 
         for unit in self.units:
             if unit.model.TYPE in PLANT_TYPES:
-                from .mockalc import GenPlantDemoLogic, HwPlantDemoLogic, PlantDemoLogic
+                from .mockbas import GenPlantDemoLogic, HwPlantDemoLogic, PlantDemoLogic
                 for link in unit.all_links():
                     mock = mock_for(link.device_instance)
                     for pt in link.points:
@@ -479,11 +479,11 @@ def main() -> None:
     ap.add_argument("config", help="host YAML file")
     ap.add_argument("--address", help="host BACnet/IP address, e.g. 192.168.1.51/24")
     ap.add_argument("--controller", action="append", metavar="NAME=ID",
-                    help="ALC controller device ID for an instance (repeatable)")
+                    help="BAS controller device ID for an instance (repeatable)")
     ap.add_argument("--web-port", type=int)
     ap.add_argument("--speed", type=float, help="time acceleration factor")
     ap.add_argument("--demo", action="store_true",
-                    help="no network: run mock ALC controllers on an in-process network")
+                    help="no network: run mock BAS controllers on an in-process network")
     ap.add_argument("-v", "--verbose", action="store_true")
     args = ap.parse_args()
     logging.basicConfig(level=logging.DEBUG if args.verbose else logging.INFO,

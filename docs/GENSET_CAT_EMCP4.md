@@ -46,7 +46,7 @@ paralleling master stays at unit 5.
 The guide numbers holding registers in decimal **from 1**, e.g. Engine rpm
 (203). With **PDU addressing** add 40,000: the simulator serves Engine rpm at
 **40203**. On the wire the address is one less (203 → 0x00CA). A client that
-numbers registers 4xxxx (the ALC's Modbus driver, the demo logic) reads
+numbers registers 4xxxx (the BAS's Modbus driver, the demo logic) reads
 40203.
 
 ## What it serves (Appendix A)

@@ -176,7 +176,7 @@ def expand_plant(merged: Dict[str, Any], base_dir: Path) -> None:
     """
     Read a plant's equipment schedules (one CSV per equipment type) into
     merged['plant_layout'] and list the BACnet devices the plant presents
-    (one per chiller, one I/O device per ALC controller) in merged['devices'].
+    (one per chiller, one I/O device per BAS controller) in merged['devices'].
     """
     plant = merged.get("plant") or {}
     layout: Dict[str, Any] = {}

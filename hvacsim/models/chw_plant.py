@@ -11,7 +11,7 @@ model's inputs, signals and faults are built per instance.  Point names
 follow the design review (AHU style): pchwp1_ss, pchwp1_vfd_spd,
 pchwp1_amps, ch1_chw_vlv_open, ct2_basin_temp, tk3_temp_04 ...
 
-Hardwired points belong to the ALC controller in each CSV row's
+Hardwired points belong to the BAS controller in each CSV row's
 controller_device; the chillers are Mode B devices serving the YORK
 OptiView BAS object list (components/chillers/york_yk.py).  The chiller make
 and model is the CSV column `model` (components/chillers, docs/EQUIPMENT_INTERFACE_DESIGN.md).

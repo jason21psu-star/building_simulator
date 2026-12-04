@@ -8,8 +8,8 @@ change order is a YAML edit followed by a restart of the simulator host.
 
 Available signals and inputs are listed at the bottom of each template.
 
-**Object names in the ALC controllers end in `_1`.** A value the simulator
-writes into an ALC controller (`controller.writes`) is found by its object
+**Object names in the BAS controllers end in `_1`.** A value the simulator
+writes into a BAS controller (`controller.writes`) is found by its object
 name, and that name always ends in `_1` (`hw_supply_temp_1`). Spell the full
 name in `object_name`; the simulator adds `_1` to any name that doesn't end in
 it. Each unit heater has its own controller, so every unit heater uses the same
@@ -103,7 +103,7 @@ Add an instance to the host config with a new device instance, MAC and `n`:
       device_instance: 240106         # UH-3's own controller: fan_amps_1, zone_temp_1
 ```
 
-It appears in WebCTRL as device 4010003 at address 5001:3 behind the
+It appears in the BAS as device 4010003 at address 5001:3 behind the
 simulator router.
 
 ---
@@ -139,9 +139,9 @@ Nothing here changes a BACnet object; restart the host to apply.
 
 ## BACnet model names of the simulated devices
 
-The model name is what the ALC system shows when it discovers a device
+The model name is what the BAS shows when it discovers a device
 (display name = model name + device instance - MAC). Restart the host to
-apply, then rediscover the device in ALC.
+apply, then rediscover the device in BAS.
 
 - **A unit** (unit heater, drive, AHU, DOAS, VAV, weather station, a plant's
   main device): `model_name:` near the top of its template in

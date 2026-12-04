@@ -78,7 +78,7 @@ def test_start_and_stop_levels():
     assert u.seq == "standby"
     fire(u, 30.0, 20)
     assert u.seq != "standby"
-    # ALC "idling" a boiler at 20 % turns it off
+    # BAS "idling" a boiler at 20 % turns it off
     fire(u, 60.0, 200)
     fire(u, 20.0, 2)
     assert not u.flame

@@ -8,7 +8,7 @@
 #    guide's address, its own exception codes, no response when offline.
 #  The paralleling master (DMC 1500 style, section 7.1) is unit ID 5.
 #  ats.csv: one row per ATS.  Its position contacts and transfer inhibit are
-#    hardwired to the ALC controller in controller_device (simulator I/O device
+#    hardwired to the BAS controller in controller_device (simulator I/O device
 #    in plant.io_devices).  An instance gets its power from an ATS with
 #    `ats: ATS-n` on the instance.
 #  shed_order: 0 = never shed; the highest number is shed first on overload.
@@ -31,7 +31,7 @@ equipment:
     occ_end: 18.0
 
 plant:
-  # BACnet model name of the plant's I/O devices (the ALC display name is built from it).
+  # BACnet model name of the plant's I/O devices (the BAS display name is built from it).
   # One device can differ: model_name on its io_devices entry in the host config.
   io_model_name: Plant I/O (simulated field wiring)
   modbus:

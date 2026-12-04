@@ -7,7 +7,7 @@ from bacpypes3.primitivedata import Real
 
 from hvacsim import bacnet_io, psychro
 from hvacsim.config import load_host_config
-from hvacsim.mockalc import MockController
+from hvacsim.mockbas import MockController
 from hvacsim.models.weather_station import WeatherStation
 from hvacsim.runner import DEMO_LAN, Host
 
@@ -91,7 +91,7 @@ async def _host():
     host = Host(cfg, demo=True, demo_controllers=False)
     wx, uh = host.unit("WX-1"), host.unit("UH-1-SIM")
     assert host.units[0] is wx and uh.weather is wx and uh.weather_params == {"oat": "oa_temp_actual"}
-    alc = MockController(240110, bacnet_io.virtual_port(1, DEMO_LAN, host.ip_network, 0x20), name="ALC")
+    bas = MockController(240110, bacnet_io.virtual_port(1, DEMO_LAN, host.ip_network, 0x20), name="BAS")
     task = asyncio.create_task(host.run())
     try:
         await asyncio.sleep(0.3)
@@ -99,25 +99,25 @@ async def _host():
         wx.model.set_param("oat", 12.0)
         wx.model.set_param("oa_rh", 70.0)
         assert await wait_for(lambda: uh.model.p["oat"] == 12.0, 3)   # unit heater physics follows
-        t = await alc.app.read_property(addr, "analog-input,1", "present-value")
-        rh = await alc.app.read_property(addr, "analog-input,2", "present-value")
-        name = await alc.app.read_property(addr, "analog-input,1", "object-name")
+        t = await bas.app.read_property(addr, "analog-input,1", "present-value")
+        rh = await bas.app.read_property(addr, "analog-input,2", "present-value")
+        name = await bas.app.read_property(addr, "analog-input,1", "object-name")
         assert float(t) == pytest.approx(12.0, abs=0.3) and float(rh) == pytest.approx(70.0, abs=1.5)
         assert str(name) == "OA TEMP"
-        # read-only: the ALC can't write the station's values
+        # read-only: the BAS can't write the station's values
         with pytest.raises(BaseException):
-            await alc.app.write_property(addr, "analog-input,1", "present-value", Real(99.0))
+            await bas.app.write_property(addr, "analog-input,1", "present-value", Real(99.0))
 
         # offline: the device stops answering
         wx.model.set_fault("device_offline", True)
         await asyncio.sleep(0.3)
         with pytest.raises(BaseException):
-            await asyncio.wait_for(alc.app.read_property(addr, "analog-input,1", "present-value"), 4)
+            await asyncio.wait_for(bas.app.read_property(addr, "analog-input,1", "present-value"), 4)
         wx.model.set_fault("device_offline", False)
         await asyncio.sleep(0.3)
-        t = await asyncio.wait_for(alc.app.read_property(addr, "analog-input,1", "present-value"), 6)
+        t = await asyncio.wait_for(bas.app.read_property(addr, "analog-input,1", "present-value"), 6)
         assert float(t) == pytest.approx(12.0, abs=0.3)
     finally:
         task.cancel()
-        alc.app.close()
+        bas.app.close()
         host.close()

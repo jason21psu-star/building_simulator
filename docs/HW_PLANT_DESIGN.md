@@ -33,7 +33,7 @@ Primary/secondary with a common-pipe decoupler.
 ## 2. Boilers (B-1..3): Lochinvar Crest FCB4000N, Mode B
 
 The boilers now follow the Crest manuals. Their sequence, limits, codes,
-BACnet object list, BAS timer and the configuration bits the ALC must write
+BACnet object list, BAS timer and the configuration bits the BAS must write
 are in **[BOILER_CREST.md](BOILER_CREST.md)** (design:
 [CREST_DESIGN.md](CREST_DESIGN.md)). The *(A)* values this section used to
 carry are replaced there.
@@ -59,12 +59,12 @@ louver end switch are its Remote Interlock and Delayed Interlock.
 
 | Pumps | Arrangement | Rating | Default operation |
 |---|---|---|---|
-| PHWP-1..3 | Dedicated, one per boiler | 400 gpm, 40 ft, 7.5 hp | Constant speed at the balancer's speed (boiler design flow). The ALC may reduce it down to the boiler's minimum flow |
+| PHWP-1..3 | Dedicated, one per boiler | 400 gpm, 40 ft, 7.5 hp | Constant speed at the balancer's speed (boiler design flow). The BAS may reduce it down to the boiler's minimum flow |
 | SHWP-1..3 | Headered, 2 duty + 1 standby | 600 gpm, 80 ft, 20 hp | Speed on plant DP, with remote DP trimming the setpoint |
 
 - **Primary pump below minimum flow:** below the boiler's minimum, the flow switch opens and the boiler blocks (non-latching).
 - **Primary speed vs secondary flow:** matching primary speed to secondary flow is how trainees avoid decoupler short-circuiting.
-- **Boiler pump request:** the boiler's BACnet output is available for the ALC to use for pump post-purge.
+- **Boiler pump request:** the boiler's BACnet output is available for the BAS to use for pump post-purge.
 
 ## 4. Branches and end-of-branch valves
 
@@ -72,18 +72,18 @@ louver end switch are its Remote Interlock and Delayed Interlock.
 - **At the far end of each branch:**
   - a remote DP sensor, used to trim the plant DP setpoint;
   - an end-of-branch supply temperature sensor;
-  - a modulating 3-way valve (ALC analog output). Fully open it bypasses about 5 % of the branch design flow, to keep the pipes at temperature.
+  - a modulating 3-way valve (BAS analog output). Fully open it bypasses about 5 % of the branch design flow, to keep the pipes at temperature.
 - There is no secondary minimum-flow bypass at the plant.
 
 ## 5. Boiler room
 
 - **Combustion air louver:** one for the room.
-  - Opened by the ALC when any boiler is enabled. It has an end switch.
+  - Opened by the BAS when any boiler is enabled. It has an end switch.
   - The boilers will not fire until it is proven (interlock wired to each boiler).
-- **Building gas pressure switch:** low/high, to an ALC input.
-- **Emergency shutoff switch:** kills boiler power and is monitored by the ALC. It can be triggered from the web page.
+- **Building gas pressure switch:** low/high, to a BAS input.
+- **Emergency shutoff switch:** kills boiler power and is monitored by the BAS. It can be triggered from the web page.
 - **Room temperature:** a boiler room temperature sensor.
-- **Per boiler, hardwired:** an alarm relay to an ALC digital input. The flow switch and LWCO are read by the boiler and also reported over BACnet.
+- **Per boiler, hardwired:** an alarm relay to a BAS digital input. The flow switch and LWCO are read by the boiler and also reported over BACnet.
 
 ## 6. Sensors
 
@@ -95,7 +95,7 @@ louver end switch are its Remote Interlock and Delayed Interlock.
 | Loop | Loop pressure at the expansion tank connection |
 | Branches | Remote DP and end-of-branch supply temperature at the end of each branch |
 | Room / power | Boiler room temperature, gas pressure switch, emergency stop status, `utility_power` (True = normal) |
-| OA | Outdoor air from WX-1, already on the ALC system |
+| OA | Outdoor air from WX-1, already on the BAS |
 
 - **Consistency check:** primary flow = secondary flow + decoupler flow. Decoupler temperatures follow from the mixing.
 
@@ -141,9 +141,9 @@ louver end switch are its Remote Interlock and Delayed Interlock.
 | Each pump | All existing ACH580 drive faults, plus pump wear, cavitation, seized motor |
 | Plant | Building gas pressure low / high; louver stuck closed; decoupler flow meter failed; plant DP tube leak; header / decoupler sensor drift or failure; 3-way valve actuator failed; air in loop (noisy DP, poorer heat transfer); expansion tank waterlogged |
 
-## 11. ALC controllers and simulated devices
+## 11. BAS controllers and simulated devices
 
-| ALC controller | Device | Serves | Simulator I/O device (MAC) |
+| BAS controller | Device | Serves | Simulator I/O device (MAC) |
 |---|---|---|---|
 | HW plant | 242001 | Boiler BACnet integration, PHWP-1..3, boiler alarm inputs, louver, gas pressure, emergency stop, boiler room temperature, `utility_power` | 4010061 (61) |
 | HW secondary | 242002 | SHWP-1..3, primary / secondary header temperatures, secondary flow, decoupler flow, plant DP, loop pressure | 4010062 (62) |
@@ -152,7 +152,7 @@ louver end switch are its Remote Interlock and Delayed Interlock.
 
 - **Instance:** HWP-1.
 - **Boiler devices:** B-1..3 are simulated devices 4010051–4010053 (MACs 51–53).
-- **I/O devices:** act as each controller's field wiring. ALC network outputs write to them.
+- **I/O devices:** act as each controller's field wiring. BAS network outputs write to them.
 
 ## 12. Point names and CSV files
 
@@ -207,7 +207,7 @@ louver end switch are its Remote Interlock and Delayed Interlock.
    - decoupler flow and direction;
    - branch table;
    - device list.
-4. Nothing has been tested against a real Crest BMS interface or ALC integration yet.
+4. Nothing has been tested against a real Crest BMS interface or BAS integration yet.
 
 ## 14. How it is simulated
 
@@ -239,6 +239,6 @@ louver end switch are its Remote Interlock and Delayed Interlock.
   relief valve at 30 psig.
 - **Boiler room:** temperature from boiler casing losses and the louver
   bringing in outdoor air.
-- **Demo logic** (`mockalc.HwPlantDemoLogic`, demo mode only): section 13,
+- **Demo logic** (`mockbas.HwPlantDemoLogic`, demo mode only): section 13,
   item 2, running on simulated time.
 

@@ -683,7 +683,7 @@ class AirUnit(EquipmentModel):
 
 
 class AhuVavEcon(AirUnit):
-    """AHU-1: VAV AHU with economizer, 4-fan supply array and return fan (ALC vav_ahu_econ)."""
+    """AHU-1: VAV AHU with economizer, 4-fan supply array and return fan (vav_ahu_econ)."""
 
     TYPE = "ahu_vav_econ"
     SPEC = AHU_VAV_ECON

@@ -10,7 +10,7 @@ Physical arrangement being simulated
                                                      │
             L1 ──[disconnect]──[aquastat contact]──[thermal protector]──(fan motor)── N
                                          ▲
-                                    CT on motor lead → 0-5 V → ALC AI (0-10 A)
+                                    CT on motor lead → 0-5 V → BAS AI (0-10 A)
 
 Sequence: the controller opens the valve on a call for heat; hot water purges
 the cold branch piping and heats the coil and supply pipe; when the strap-on

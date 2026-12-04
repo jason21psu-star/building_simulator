@@ -4,7 +4,7 @@ center (form 160.75-O1), as seen through its BACnet gateway (YK OptiView BAS
 points list Rev K_04d, tab "YK EM or SSS").
 
 The chiller is a component: the plant model gives it water flows and
-entering temperatures, the ALC writes reach it through the BACnet objects
+entering temperatures, the BAS writes reach it through the BACnet objects
 in YK_OBJECTS (REM RUN STOP CMD, REM LEAVING CH LIQ TEMP SP, REM MOTOR
 CURRENT SP), and it publishes the gateway's points and status codes.
 

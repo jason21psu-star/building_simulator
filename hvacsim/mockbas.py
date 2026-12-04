@@ -1,12 +1,12 @@
 """
-A stand-in for the trainee's ALC controller.
+A stand-in for the trainee's BAS controller.
 
 It has the objects the real controller program will have (inputs placed
 Out_Of_Service, found by object name) and a simple thermostat block per unit
-that writes the simulator's valve command, like an Eikon network output.
+that writes the simulator's valve command, like a BAS network output.
 
 Used by `python -m hvacsim <config> --demo` (in-process, no network needed)
-and by tools/mock_alc.py (on the real BACnet/IP network).
+and by tools/mock_bas.py (on the real BACnet/IP network).
 """
 
 from __future__ import annotations
@@ -237,9 +237,9 @@ class VavDemoLogic:
 
 
 class MockController:
-    def __init__(self, device_instance: int, port, name: str = "ALC-MOCK"):
+    def __init__(self, device_instance: int, port, name: str = "BAS-MOCK"):
         self.device_instance = int(device_instance)
-        self.app = Application.from_object_list([_device(device_instance, name, modelName="Mock ALC controller"), port])
+        self.app = Application.from_object_list([_device(device_instance, name, modelName="Mock BAS controller"), port])
         self.thermostats: List[Thermostat] = []
         self.outputs: List[Dict[str, Any]] = []
         self.logics: List[Any] = []
@@ -285,7 +285,7 @@ class MockController:
                              "label": label, "address": None, "status": "", "every": max(1, int(every))})
 
     def value(self, object_name: str) -> Any:
-        """Present value of a point, by base name or full ALC name (ma_temp or ma_temp_1)."""
+        """Present value of a point, by base name or full BAS name (ma_temp or ma_temp_1)."""
         obj = self.app.objectName.get(alc_name(object_name))
         if obj is None:
             return None

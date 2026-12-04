@@ -1,6 +1,6 @@
 """
 End-to-end BACnet tests of a simulator host: router + virtual network +
-several equipment instances, talking to mock ALC controllers.
+several equipment instances, talking to mock BAS controllers.
 
 The "LAN" side is an in-process virtual network (the same path --demo uses),
 so broadcasts (Who-Is, Who-Has, I-Am-Router-To-Network) work without real
@@ -17,7 +17,7 @@ from bacpypes3.primitivedata import Null
 
 from hvacsim import bacnet_io
 from hvacsim.config import ConfigError, load_host_config, resolve_instance, validate
-from hvacsim.mockalc import MockController
+from hvacsim.mockbas import MockController
 from hvacsim.runner import DEMO_LAN, Host
 
 LAN = DEMO_LAN
@@ -54,7 +54,7 @@ def host_config(**over):
 
 
 def make_controller(dev, mac, points):
-    mock = MockController(dev, bacnet_io.virtual_port(1, LAN, 1, mac), name=f"ALC-{dev}")
+    mock = MockController(dev, bacnet_io.virtual_port(1, LAN, 1, mac), name=f"BAS-{dev}")
     for name, obj in points:
         mock.add_point(name, obj, "noUnits")
     return mock
@@ -79,15 +79,15 @@ async def _host_test():
     host = Host(host_config(), demo=True, demo_controllers=False)
     # two units share controller 240110 (names at non-obvious object ids); the config
     # names have no _1, so this also checks that the simulator appends it
-    alc_a = make_controller(240110, 0x20, [("uh1_fan_amps_1", "analog-input,7"), ("uh1_zone_temp_1", "analog-value,12"),
+    bas_a = make_controller(240110, 0x20, [("uh1_fan_amps_1", "analog-input,7"), ("uh1_zone_temp_1", "analog-value,12"),
                                            ("uh2_fan_amps_1", "analog-input,8"), ("uh2_zone_temp_1", "analog-value,13")])
     # UH-3's controller is missing uh3_zone_temp_1 (trainee hasn't created it yet)
-    alc_b = make_controller(240120, 0x21, [("uh3_fan_amps_1", "analog-input,1")])
+    bas_b = make_controller(240120, 0x21, [("uh3_fan_amps_1", "analog-input,1")])
     run = asyncio.create_task(host.run())
     try:
         await asyncio.sleep(0.3)
-        # the ALC controller discovers the router and every instance behind it
-        i_ams = await alc_a.app.who_is(4010000, 4010099, timeout=1)
+        # the BAS controller discovers the router and every instance behind it
+        i_ams = await bas_a.app.who_is(4010000, 4010099, timeout=1)
         found = {i.iAmDeviceIdentifier[1]: str(i.pduSource) for i in i_ams}
         assert found.get(4010001) == "5001:1"
         assert found.get(4010002) == "5001:2"
@@ -95,17 +95,17 @@ async def _host_test():
         assert 4010000 in found  # the router itself
 
         # network output: controller commands only UH-2's valve
-        await alc_a.app.write_property(found[4010002], "binary-output,1", "present-value",
+        await bas_a.app.write_property(found[4010002], "binary-output,1", "present-value",
                                        BinaryPV.active, priority=10)
         uh1, uh2, uh3 = host.units
         assert await wait_for(lambda: uh2.model.inputs["valve_cmd"] is True, 3)
         assert uh1.model.inputs["valve_cmd"] is False
 
         # values arrive at the objects found by NAME
-        assert await wait_for(lambda: alc_a.value("uh2_fan_amps_1") > 1.5, 15), "uh2_fan_amps_1 never written"
-        assert alc_a.value("uh1_fan_amps_1") < 0.2           # UH-1 fan is off
-        assert 55 < alc_a.value("uh1_zone_temp_1") < 80
-        assert 55 < alc_a.value("uh2_zone_temp_1") < 80
+        assert await wait_for(lambda: bas_a.value("uh2_fan_amps_1") > 1.5, 15), "uh2_fan_amps_1 never written"
+        assert bas_a.value("uh1_fan_amps_1") < 0.2           # UH-1 fan is off
+        assert 55 < bas_a.value("uh1_zone_temp_1") < 80
+        assert 55 < bas_a.value("uh2_zone_temp_1") < 80
         p = uh2.link.points[0]
         assert p.objid[1] == 8 and str(p.objid[0]) == "analog-input" and p.found_by == "object-list"
 
@@ -115,7 +115,7 @@ async def _host_test():
         assert await wait_for(lambda: uh3.link.points[0].ok is True, 5)
 
         # input taken back in service -> write-access-denied reported
-        alc_a.app.objectName["uh2_fan_amps_1"].outOfService = False
+        bas_a.app.objectName["uh2_fan_amps_1"].outOfService = False
         uh2.link.points[0].last_value = None
         assert await wait_for(lambda: uh2.link.points[0].ok is False, 5)
         assert "Out_Of_Service" in uh2.link.points[0].last_error
@@ -126,11 +126,11 @@ async def _host_test():
         assert "uh1_fan_amps_1" in uh1.link.points[0].last_error and "240120" in uh1.link.points[0].last_error
 
         # relinquish: back to relinquish default (closed)
-        await alc_a.app.write_property(found[4010002], "binary-output,1", "present-value", Null(()), priority=10)
+        await bas_a.app.write_property(found[4010002], "binary-output,1", "present-value", Null(()), priority=10)
         assert await wait_for(lambda: uh2.model.inputs["valve_cmd"] is False, 3)
     finally:
         run.cancel()
-        for m in (alc_a, alc_b):
+        for m in (bas_a, bas_b):
             m.app.close()
         host.close()
 
@@ -147,7 +147,7 @@ async def _who_has():
     cfg = host_config()
     cfg["instances"] = cfg["instances"][:1]
     host = Host(cfg, demo=True, demo_controllers=False)
-    alc = make_controller(240110, 0x20, [("uh1_fan_amps_1", "analog-input,3"), ("uh1_zone_temp_1", "analog-value,4")])
+    bas = make_controller(240110, 0x20, [("uh1_fan_amps_1", "analog-input,3"), ("uh1_zone_temp_1", "analog-value,4")])
     run = asyncio.create_task(host.run())
     try:
         assert await wait_for(lambda: all(p.ok for p in host.units[0].link.points), 15)
@@ -155,7 +155,7 @@ async def _who_has():
         assert host.units[0].link.points[0].objid[1] == 3
     finally:
         run.cancel()
-        alc.app.close()
+        bas.app.close()
         host.close()
 
 

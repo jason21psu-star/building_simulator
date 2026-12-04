@@ -76,7 +76,7 @@ condensing, with the same efficiency curve as the Crest.
 **Start and stop in Direct Drive** (section 3.3):
 - The unit starts when the valve command ≥ **Start Level 27 %**.
 - It stops when the command ≤ **Stop Level 23 %**.
-- An ALC that writes 20 % to "idle" a boiler turns it off. One that writes
+- A BAS that writes 20 % to "idle" a boiler turns it off. One that writes
   25 % to a stopped boiler doesn't start it.
 
 **Remote Setpoint:**
@@ -205,7 +205,7 @@ first start only), 49 / 51 ignition retry, 1 Disabled.
 **Plant wiring:**
 - The plant's flow and louver end switch map to the AERCO's Remote Interlock
   (flow) and Delayed Interlock (louver).
-- The ALC louver BO stays as it is.
+- The BAS louver BO stays as it is.
 
 **Display keys:** **Enable / Disable** (the Edge's switch) and **Clear**.
 

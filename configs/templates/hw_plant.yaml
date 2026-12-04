@@ -4,7 +4,7 @@
 #  The equipment comes from CSV schedules (plant: section of the host config),
 #  one file per equipment type.  Point names are generated from each row's
 #  tag (PHWP-2 -> phwp2_ss, phwp2_vfd_spd, phwp2_amps ...) and belong to the
-#  ALC controller in the row's controller_device column.  Every boiler needs
+#  BAS controller in the row's controller_device column.  Every boiler needs
 #  exactly one dedicated primary pump (primary_pumps.csv "boiler" column).
 #
 #  BACnet devices the plant presents on the virtual network:
@@ -18,7 +18,7 @@
 #      controller (docs/BOILER_AERCO_BMK.md): AV12 SH Operating Mode = 2 /
 #      AV13 Remote Signal = 3, AV1 Net Direct Drive = valve %, AV80 Remote
 #      Disable Code 0 / 85; aerco_bmk_modbus with a unit_id for Modbus TCP.
-#    one I/O device per ALC controller (plant.io_devices): the BO/AO objects
+#    one I/O device per BAS controller (plant.io_devices): the BO/AO objects
 #      the controller's network outputs write ("the field wiring")
 #  Sensor values are written into the controllers' out-of-service inputs by
 #  object name.
@@ -48,10 +48,10 @@ equipment:
     boiler: {}                     # vendor settings, per model: {lochinvar_crest: {bas_timer_s: 60}, aerco_bmk: {bas_timeout_s: 120}}
 
 plant:
-  # BACnet model name of the plant's I/O devices (the ALC display name is built from it).
+  # BACnet model name of the plant's I/O devices (the BAS display name is built from it).
   # One device can differ: model_name on its io_devices entry in the host config.
   io_model_name: Plant I/O (simulated field wiring)
-  # which ALC controller gets each plant sensor (defaults shown)
+  # which BAS controller gets each plant sensor (defaults shown)
   header_sensors:
     242001: [utility_power, louver_open, gas_press_ok, boiler_estop, boiler_rm_temp]
     242002: [phws_temp, phwr_temp, shws_temp, shwr_temp, shw_flow, hw_dcplr_flow, hw_dp, hw_loop_press]

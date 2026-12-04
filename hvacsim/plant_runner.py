@@ -3,9 +3,9 @@ A plant instance on the simulator host: one physics model, several BACnet device
 
   * one device per chiller / boiler (Mode B): the YORK OptiView BAS object list
     or the Lochinvar Crest BMS object list
-  * one I/O device per ALC plant controller (Mode A): the BO/AO objects that
+  * one I/O device per BAS plant controller (Mode A): the BO/AO objects that
     controller's network outputs write, i.e. the field wiring
-  * one controller link per ALC controller: sensor values written into its
+  * one controller link per BAS controller: sensor values written into its
     out-of-service inputs by object name (riser remote-DP controllers have
     only a link, sent from the first I/O device)
 """
@@ -73,7 +73,7 @@ class PlantSim:
             self.facets.append(Facet(d["tag"], d["kind"], node["device_instance"], node["mac"],
                                      f"{net}:{node['mac']}", app, commands, monitors, pre=d["pre"]))
 
-        # I/O devices: one per ALC controller that has outputs
+        # I/O devices: one per BAS controller that has outputs
         io_cfg = {int(k): v for k, v in (plant_cfg.get("io_devices") or {}).items()}
         writes_cfg = plant_cfg.get("writes") or {}
         addresses = {int(k): v for k, v in (plant_cfg.get("controller_addresses") or {}).items()}
@@ -88,7 +88,7 @@ class PlantSim:
             node = {"name": f"{self.name}-IO-{ctl}", "device_instance": int(d["device_instance"]), "mac": int(d["mac"]),
                     # BACnet model name: the io_devices entry's model_name, else plant.io_model_name
                     "model_name": str(d.get("model_name") or plant_cfg.get("io_model_name") or IO_MODEL_NAME),
-                    "description": f"{self.name} hardwired I/O for ALC controller {ctl}"}
+                    "description": f"{self.name} hardwired I/O for BAS controller {ctl}"}
             app = bacnet_io.build_node(node, host.vlan_name, net)
             cmds = []
             names = getattr(m, "io_names", {})
@@ -104,9 +104,9 @@ class PlantSim:
             if sender is None:
                 sender = app
         if sender is None:
-            raise SystemExit(f"{self.name}: plant.io_devices is empty (one I/O device per ALC controller)")
+            raise SystemExit(f"{self.name}: plant.io_devices is empty (one I/O device per BAS controller)")
 
-        # controller links (simulator -> ALC inputs)
+        # controller links (simulator -> BAS inputs)
         by_ctl = {f.controller: f.app for f in self.facets if f.kind == "io"}
         for ctl, io in sorted(m.io.items()):
             if not io["writes"]:

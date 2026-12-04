@@ -48,7 +48,7 @@
         <th>Set</th><th>Unit ID</th><th>Status</th><th>Switch</th><th>kW · %</th><th>Hz · V · A</th><th>Coolant °F</th>
         <th>Oil psi</th><th>Battery V</th><th>Hours · starts</th><th>Fault</th><th>Control</th></tr></thead><tbody id="gp_gens"></tbody></table></div>
       <h3>Modbus TCP server</h3><div id="gp_mb"></div>
-      <h3>Hardwired I/O (ALC)</h3><table><tbody id="gp_dev"></tbody></table>
+      <h3>Hardwired I/O (BAS)</h3><table><tbody id="gp_dev"></tbody></table>
     </div>`,
 
     render(s) {
@@ -119,8 +119,8 @@
         </tbody></table>` : '<span class="muted">Modbus server not running</span>';
 
       $('gp_dev').innerHTML = (s.devices || []).map(d => `<tr><td><b>${d.name}</b></td><td>device ${d.device_instance} · ${d.address}</td>
-        <td>I/O for ALC ${d.controller} · ${d.objects} objects</td><td>${d.offline ? pill('OFFLINE', 'err') : pill('online', 'on')}</td></tr>`).join('') +
-        (s.controllers || []).map(c => `<tr><td>ALC ${c.device_instance}</td><td colspan="2" class="muted">${c.status}</td>
+        <td>I/O for BAS ${d.controller} · ${d.objects} objects</td><td>${d.offline ? pill('OFFLINE', 'err') : pill('online', 'on')}</td></tr>`).join('') +
+        (s.controllers || []).map(c => `<tr><td>BAS ${c.device_instance}</td><td colspan="2" class="muted">${c.status}</td>
         <td>${c.ok === c.points ? pill(c.ok + '/' + c.points + ' writes OK', 'on') : pill(c.ok + '/' + c.points + ' writes OK', 'err')}</td></tr>`).join('');
     },
   };

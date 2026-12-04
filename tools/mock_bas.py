@@ -1,13 +1,13 @@
 """
-Stand-in for a trainee's ALC controller on the real BACnet/IP network, for
+Stand-in for a trainee's BAS controller on the real BACnet/IP network, for
 testing a simulator host before the real controllers are connected.
 
 Defaults match UH-1 in configs/station-1.yaml (controller 240104).  Each unit
 heater has its own controller with points fan_amps_1 and zone_temp_1, so run a
 second copy, on another address, for UH-2 (controller 240105):
 
-  python tools/mock_alc.py --address 192.168.70.20/24
-  python tools/mock_alc.py --address 192.168.70.21/24 --instance 240105 --thermostat zone_temp_1=4010002
+  python tools/mock_bas.py --address 192.168.70.20/24
+  python tools/mock_bas.py --address 192.168.70.21/24 --instance 240105 --thermostat zone_temp_1=4010002
 
   --point NAME=OBJECT     object to create, e.g. fan_amps_1=analog-input,1
                           (analog/binary inputs start Out_Of_Service)
@@ -28,7 +28,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from bacpypes3.local.networkport import NetworkPortObject  # noqa: E402
 
-from hvacsim.mockalc import MockController, Thermostat  # noqa: E402
+from hvacsim.mockbas import MockController, Thermostat  # noqa: E402
 
 DEFAULT_POINTS = ["fan_amps_1=analog-input,1", "zone_temp_1=analog-value,1"]
 DEFAULT_TSTATS = ["zone_temp_1=4010001"]
@@ -36,7 +36,7 @@ DEFAULT_TSTATS = ["zone_temp_1=4010001"]
 
 async def amain(a) -> None:
     port = NetworkPortObject(a.address, objectIdentifier=("network-port", 1), objectName="NP-IP")
-    mock = MockController(a.instance, port, name="ALC-MOCK")
+    mock = MockController(a.instance, port, name="BAS-MOCK")
     for item in a.point or DEFAULT_POINTS:
         name, _, obj = item.partition("=")
         units = "amperes" if "amp" in name else "degreesFahrenheit" if "temp" in name else "noUnits"
@@ -45,7 +45,7 @@ async def amain(a) -> None:
         zone, _, dev = item.partition("=")
         mock.add_thermostat(Thermostat(label=zone.replace("zone_temp", "tstat"), zone_object=zone,
                                        target_device=int(dev), setpoint=a.setpoint, priority=a.priority))
-    print(f"mock ALC device {a.instance} on {a.address}")
+    print(f"mock BAS device {a.instance} on {a.address}")
     task = asyncio.create_task(mock.run())
     while True:
         await asyncio.sleep(5)

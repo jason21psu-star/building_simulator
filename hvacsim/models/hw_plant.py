@@ -10,7 +10,7 @@ Equipment comes from CSV schedules, so inputs / signals / faults are built per
 instance (same conventions as chw_plant).  The boilers are Mode B devices
 serving the Crest BMS object list (components/boilers/lochinvar_crest.py; the
 boiler make and model is the CSV column `model`, docs/EQUIPMENT_INTERFACE_DESIGN.md); everything else is
-hardwired to the ALC controller in each row's controller_device.
+hardwired to the BAS controller in each row's controller_device.
 """
 
 from __future__ import annotations

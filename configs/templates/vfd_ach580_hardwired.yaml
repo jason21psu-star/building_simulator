@@ -1,14 +1,14 @@
 # ===========================================================================
-#  Template: ACH580-style VFD, hardwired to the ALC controller
+#  Template: ACH580-style VFD, hardwired to the BAS controller
 # ===========================================================================
 #  Wiring simulated:
-#    ALC BO  -> drive DI1 (start)        sim object BV-1001 "DI1 TERMINAL"
-#    ALC AO  -> drive AI1 (0-10 V ref)   sim object AV-1001 "AI1 TERMINAL" (% of 10 V)
+#    BAS BO  -> drive DI1 (start)        sim object BV-1001 "DI1 TERMINAL"
+#    BAS AO  -> drive AI1 (0-10 V ref)   sim object AV-1001 "AI1 TERMINAL" (% of 10 V)
 #    Safety circuit (freezestat/smoke) -> drive DI4 = 20.41 Start interlock 1 (ACH580 default),
 #      an open safety stops the drive (and prevents starting); 20.45 = Coast makes it a coast stop
-#    drive RO2 (running)      -> ALC BI  sf{n}_status
-#    drive RO3 (fault, -1)    -> ALC BI  sf{n}_fault   (contact OPENS on fault)
-#    drive AO1 (output freq)  -> ALC AI  sf{n}_speed_fb (% of 10 V)
+#    drive RO2 (running)      -> BAS BI  sf{n}_status
+#    drive RO3 (fault, -1)    -> BAS BI  sf{n}_fault   (contact OPENS on fault)
+#    drive AO1 (output freq)  -> BAS AI  sf{n}_speed_fb (% of 10 V)
 #  The drive's actual values are also exposed read-only for troubleshooting.
 # ===========================================================================
 
@@ -31,17 +31,17 @@ equipment:
     min_freq: 12.0                    # 30.13 Hz
     max_freq: 60.0                    # 30.14 Hz
 
-# --- Terminal wiring the ALC network outputs write to -----------------------
+# --- Terminal wiring the BAS network outputs write to -----------------------
 commands:
-  - { object: "binary-value,1001", name: "DI1 TERMINAL", input: di1, description: "Start (ALC BO)", active_text: CLOSED, inactive_text: OPEN }
+  - { object: "binary-value,1001", name: "DI1 TERMINAL", input: di1, description: "Start (BAS BO)", active_text: CLOSED, inactive_text: OPEN }
   - { object: "binary-value,1002", name: "DI2 TERMINAL", input: di2, active_text: CLOSED, inactive_text: OPEN }
   - { object: "binary-value,1003", name: "DI3 TERMINAL", input: di3, active_text: CLOSED, inactive_text: OPEN }
   - { object: "binary-value,1004", name: "DI4 TERMINAL", input: di4, description: "Safety circuit (closed = safe)", active_text: CLOSED, inactive_text: OPEN, relinquish_default: true }
   - { object: "binary-value,1005", name: "DI5 TERMINAL", input: di5, active_text: CLOSED, inactive_text: OPEN }
   - { object: "binary-value,1006", name: "DI6 TERMINAL", input: di6, active_text: CLOSED, inactive_text: OPEN }
-  - { object: "analog-value,1001", name: "AI1 TERMINAL", input: ai1_pct, description: "Speed signal (ALC AO), % of 10 V", units: percent }
+  - { object: "analog-value,1001", name: "AI1 TERMINAL", input: ai1_pct, description: "Speed signal (BAS AO), % of 10 V", units: percent }
 
-# --- Values the drive's relays / AO send to the ALC controller --------------
+# --- Values the drive's relays / AO send to the BAS controller --------------
 controller:
   min_interval: 1.0
   writes:

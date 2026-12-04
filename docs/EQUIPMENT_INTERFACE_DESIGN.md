@@ -79,7 +79,7 @@ changes.
   or a direct firing rate, …).
 
 A swapped vendor therefore gives the trainees a new integration to map in the
-ALC, just as a real project would, while the rest of the plant program still
+BAS, just as a real project would, while the rest of the plant program still
 works.
 
 **Today the three plants are tied to one vendor each:**
@@ -90,7 +90,7 @@ works.
 | `hw_plant` | Lochinvar Crest (BMS, BACnet) | `b["crest"]` with `rate`, `flame`, `q`, `t_hx`, `lockout` used directly; `CREST_OBJECTS`; view heading |
 | `gen_plant` | Cummins PowerCommand 3.3 (Modbus TCP) | paralleling code reaches into `Genset` internals (`_raise(1444)`, `active`, `cb_closed`, `master_call`); register numbers in `GenUnit.write`; view heading |
 
-The demo ALC logic (`mockalc.py`) also writes vendor names: `rem_run` and
+The demo BAS logic (`mockbas.py`) also writes vendor names: `rem_run` and
 `rem_sp` for the York, `bms_enable` and `bms_rate` for the Crest, and
 registers 40010, 40300 and 40301 for the Cummins.
 
@@ -166,13 +166,13 @@ has now.
 ### BAS roles
 
 Some code must command or read the equipment without knowing its vendor:
-- the demo ALC logic;
+- the demo BAS logic;
 - the conformance tests;
 - the plant's own page.
 
 They use **roles**, and each vendor maps a role to one of its objects. This is
 the same idea as the drives' wiring roles. The trainee never sees roles: they
-map the vendor's real objects in the ALC.
+map the vendor's real objects in the BAS.
 
 | Family | Roles the BAS writes | Roles the BAS reads |
 |---|---|---|
@@ -388,7 +388,7 @@ The three plant pages stop naming a vendor:
   - a genset fault;
   - closed transition back.
 
-  It records the register values the ALC reads.
+  It records the register values the BAS reads.
 
 The refactored plants must reproduce all the traces, and all 177 existing
 tests must still pass.
@@ -421,7 +421,7 @@ checks:
   - the register map reads in the gateway's block sizes with no gaps that
     raise exceptions.
 
-**Demo ALC logic** moves to roles (`run_cmd`, `enable`, `remote_start`, …).
+**Demo BAS logic** moves to roles (`run_cmd`, `enable`, `remote_start`, …).
 The plants keep running in demo mode whatever the vendor.
 
 ## 9. Second vendors
@@ -492,10 +492,10 @@ object names are *(A)* today, and the interface work doesn't change them.
 ## 12. Open items / assumptions
 
 - **Crest manuals:** still not available. The Crest stays *(A)*.
-- **Generator register numbering:** to be checked against the ALC Modbus
+- **Generator register numbering:** to be checked against the BAS Modbus
   driver's addressing, 4xxxx or zero-based. This applies to every Modbus
   vendor, so the integration list keeps the manual's numbering and the
   gateway applies any offset in one place.
 - **Chiller pump contacts:** the York sequence today assumes the plant
   provides flow. Vendors that drive their own pump contacts (`pump_request`)
-  will show it on the page, but the plant's pumps stay under ALC control.
+  will show it on the page, but the plant's pumps stay under BAS control.

@@ -21,11 +21,11 @@ controlled.
 |---|---|---|
 | 20.01 Ext1 commands | `in1_start` (DI1, manual default) | `fieldbus` |
 | 28.11 Ext1 frequency ref1 | `ai1_scaled` (manual default) | `efb_ref1` |
-| Start | ALC BO → **DI1 TERMINAL** (sim BV-1001) | ALC writes **RUN/STOP CMD** (BV-10) |
-| Speed | ALC AO 0-10 V → **AI1 TERMINAL** (sim AV-1001, % of 10 V) | ALC writes **INPUT REF 1** (AV-16, % of 46.02) |
-| Status | RO2 (running) → ALC BI `sf{n}_status_1` | ALC reads **RUN/STOP ACT** (BV-0) |
-| Fault | RO3 (Fault (-1), opens on fault) → ALC BI `sf{n}_fault_1` | ALC reads **FAULT ACT** (BV-2), **LAST FLT** (AV-18) |
-| Speed feedback | AO1 → ALC AI `sf{n}_speed_fb_1` (% of 10 V) | ALC reads **OUTPUT FREQ** (AV-1) |
+| Start | BAS BO → **DI1 TERMINAL** (sim BV-1001) | BAS writes **RUN/STOP CMD** (BV-10) |
+| Speed | BAS AO 0-10 V → **AI1 TERMINAL** (sim AV-1001, % of 10 V) | BAS writes **INPUT REF 1** (AV-16, % of 46.02) |
+| Status | RO2 (running) → BAS BI `sf{n}_status_1` | BAS reads **RUN/STOP ACT** (BV-0) |
+| Fault | RO3 (Fault (-1), opens on fault) → BAS BI `sf{n}_fault_1` | BAS reads **FAULT ACT** (BV-2), **LAST FLT** (AV-18) |
+| Speed feedback | AO1 → BAS AI `sf{n}_speed_fb_1` (% of 10 V) | BAS reads **OUTPUT FREQ** (AV-1) |
 | Safety circuit | DI4 = **20.41 Start interlock 1** (manual default): stops the drive when open | 20.41 = Selected (no DI wiring) |
 
 > The BACnet object list for fieldbus control is in the template. It still

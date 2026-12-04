@@ -7,10 +7,10 @@
 #    - CHW coil (NC) - CC LAT - HW reheat (NC) - SF - SAT / RH / SA smoke - duct
 #  space - EA filter - WHEEL (exhaust side) - EF - EA dmpr (2-pos, ES) - outdoors
 #
-#  Simulator objects the ALC network outputs write (the "wires" to the unit):
+#  Simulator objects the BAS network outputs write (the "wires" to the unit):
 #    AO 1-6  2-10 V valves and 0-10 V drive speeds, as % of 10 V
 #    BO 1-5  damper open commands and start/stop relays
-#  Values the simulator writes into the ALC controller (by object name):
+#  Values the simulator writes into the BAS controller (by object name):
 #    18 AI and 8 BI.  Contacts: True = closed = NORMAL for safeties; end switches
 #    closed = proven open; rotation sensor closed = turning; RO3 closed = healthy.
 #  Safety chain (freezestat after the wheel, SA smoke) in series into the SF and
@@ -33,7 +33,7 @@ equipment:
     ef_drive: {}
     whl_drive: {}
 
-# --- Terminal objects the ALC controller writes (network outputs) -----------
+# --- Terminal objects the BAS controller writes (network outputs) -----------
 commands:
   - { object: "analog-output,1", name: clg_vlv, input: clg_vlv, units: percent, description: "Cooling valve (2-10 V, NC), % of 10 V" }
   - { object: "analog-output,2", name: rh_vlv, input: rh_vlv, units: percent, description: "Reheat valve (2-10 V, NC), % of 10 V" }
@@ -47,7 +47,7 @@ commands:
   - { object: "binary-output,4", name: ef_ss, input: ef_ss, description: "Exhaust fan start/stop", active_text: ON, inactive_text: "OFF" }
   - { object: "binary-output,5", name: whl_ss, input: whl_ss, description: "Energy wheel start/stop", active_text: ON, inactive_text: "OFF" }
 
-# --- Values written into the ALC controller (found by object name) ----------
+# --- Values written into the BAS controller (found by object name) ----------
 controller:
   min_interval: 1.0
   writes:

@@ -1,5 +1,5 @@
 """
-Single-duct VAV box with hot water reheat and no fan (ALC vav_rh), with its zone.
+Single-duct VAV box with hot water reheat and no fan (vav_rh), with its zone.
 
   AHU duct ─► flow cross ─► damper (integrated actuator, 154 s) ─► HW reheat (2-way, 2-10 V, NC)
            ─► DAT ─► diffusers ─► zone   (zone sensor: temp, setpoint adjust, override button, RH)
@@ -10,9 +10,9 @@ inlet static, airflow and supply air conditions; the zone's air returns to
 the AHU.  Standalone, the box uses its own inlet static / supply air params.
 
 Points (the same names in every VAV controller):
-  written to the ALC controller: zone_temp_1, zone_humid_1, da_temp_1, airflow_1 (cfm),
+  written to the BAS controller: zone_temp_1, zone_humid_1, da_temp_1, airflow_1 (cfm),
                                  stpt_adj_1 (°F offset), override_1 (momentary button)
-  written by the ALC controller: dmpr_1 (damper position %), rh_vlv_1 (% of 10 V, 2-10 V)
+  written by the BAS controller: dmpr_1 (damper position %), rh_vlv_1 (% of 10 V, 2-10 V)
 """
 
 from __future__ import annotations
@@ -80,7 +80,7 @@ class VavReheat(EquipmentModel):
         SignalDef("rh_vlv_1", "analog", "percent", "Reheat valve signal, % of 10 V (2-10 V)", 0.0),
     ]
     SIGNALS = [
-        # written into the ALC controller
+        # written into the BAS controller
         SignalDef("zone_temp_1", "analog", "degreesFahrenheit", "Zone temperature"),
         SignalDef("zone_humid_1", "analog", "percentRelativeHumidity", "Zone humidity"),
         SignalDef("da_temp_1", "analog", "degreesFahrenheit", "Discharge air temperature"),

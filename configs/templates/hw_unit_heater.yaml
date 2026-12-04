@@ -5,9 +5,9 @@
 #  the {n} placeholder (and anything else in {braces}) from their `vars`.
 #
 #  Points list (as installed):
-#    ALC controller -> simulator : HW valve command      (simulator BO-1)
-#    simulator -> ALC controller : Fan amps, CT 0-10 A   (ALC object fan_amps_1, out of service)
-#    simulator -> ALC controller : Zone temperature      (ALC object zone_temp_1)
+#    BAS controller -> simulator : HW valve command      (simulator BO-1)
+#    simulator -> BAS controller : Fan amps, CT 0-10 A   (BAS object fan_amps_1, out of service)
+#    simulator -> BAS controller : Zone temperature      (BAS object zone_temp_1)
 #
 #  Change orders: add/remove entries under `commands`, `monitor` and
 #  `controller.writes`.  Available signals are listed at the bottom.
@@ -28,7 +28,7 @@ equipment:
     initial_space_temp: 64.0
     fan_control: aquastat             # aquastat only; no controller fan command
 
-# --- Objects the ALC controller writes to (network output microblocks) -----
+# --- Objects the BAS controller writes to (network outputs) ----------------
 commands:
   - object: binary-output,1
     name: HWV_CMD
@@ -38,8 +38,8 @@ commands:
     inactive_text: Closed
     relinquish_default: false
 
-# --- Values the simulator writes into the ALC controller --------------------
-#  object_name: the BACnet object name in the ALC controller (looked up by
+# --- Values the simulator writes into the BAS controller --------------------
+#  object_name: the BACnet object name in the BAS controller (looked up by
 #               reading the controller's object list, or Who-Has)
 #  object:      use a fixed object ID instead of a name, e.g. analog-input,1
 #  demo_object: only used by --demo to create the object in the mock controller

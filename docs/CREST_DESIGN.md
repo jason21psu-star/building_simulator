@@ -93,7 +93,7 @@ three choices:
 - The manual also says BMS commands must be refreshed at least every 4
   minutes. The simulator uses the BAS timer setting, default **120 s** *(A,
   inside the manual's range)*.
-- An ALC network output that writes only on change will drop the boiler back
+- A BAS network output that writes only on change will drop the boiler back
   to local control. That's realistic, and it's in the troubleshooting notes.
 
 **Hardwired Enable** is a new plant setting `boiler_hw_enable`:
@@ -108,7 +108,7 @@ three choices:
   gives: 0.1 °C for outlet, inlet, flue, tank and outdoor; 0.5 °C for the
   setpoints *(question 5)*.
 - **Modbus:** values are scaled ×10 (0.1 °C) or ×2 (0.5 °C), per section 12.
-- The ALC trainee converts to °F, as on a real job.
+- The BAS trainee converts to °F, as on a real job.
 - The web page still shows °F.
 
 ## 5. Sequence (I&O section 10, sequence of operation)
@@ -239,7 +239,7 @@ blocking today.
 
 **Hot water plant:**
 - Boiler CSV rows: model FCB4000N ratings.
-- The ALC's plant louver BO stays. It is the common combustion air louver for
+- The BAS's plant louver BO stays. It is the common combustion air louver for
   the boiler room, and its end switch is wired to every boiler's louver
   proving input.
 - Each Crest's own louver relay (BI36) shows its call for combustion air.
