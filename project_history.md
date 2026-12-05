@@ -217,6 +217,20 @@ device 4010000.
 - **Unit heaters renamed** `UH-1`, `UH-2` (were `UH-1-SIM`, `UH-2-SIM`).
   These are also their BACnet device names.
 
+### HW loop pressures (2026-12-05, `docs/HW_LOOP_PRESSURE_DESIGN.md`)
+
+- Reported: HWP-1's loop pressure moved only with temperature. That is right
+  for the expansion tank, but nothing else in the plant read a pressure.
+- `hw_loop_press` stays at the tank (secondary pump suction). New sensors:
+  - `hw_suct_press` and `hw_dis_press` on the secondary controller;
+  - `hw_remote_press` at each branch end.
+
+  The discharge and branch-end pressures follow pump speed and valve position.
+- Optional `elevation_ft` column in `hw_branches.csv`.
+- Each new sensor has a failed fault (reads 0).
+- `configs/bas_points.csv` now has 298 rows.
+- Branch flow already rises as the HW supply falls (valves open); no change.
+
 ---
 
 ## 5. Moving to the new account

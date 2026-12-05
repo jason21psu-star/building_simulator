@@ -384,8 +384,8 @@ simulator refuses to start and names the missing row otherwise.
 | BAS controller | Simulator I/O device | Serves |
 |---|---|---|
 | 242001 | 4010061 | boiler integration (BACnet), primary pumps, `bN_alarm`, `louver` / `louver_open`, `gas_press_ok`, `boiler_estop`, `boiler_rm_temp`, `utility_power` |
-| 242002 | 4010062 | secondary pumps, `phws_temp`, `phwr_temp`, `shws_temp`, `shwr_temp`, `shw_flow`, `hw_dcplr_flow` (+ = supply → return), `hw_dp`, `hw_loop_press` |
-| 242011 / 242012 | 4010063 / 4010064 | East / West branch: `hw_remote_dp`, `hw_eob_temp`, `hw_eob_vlv` (3-way valve) |
+| 242002 | 4010062 | secondary pumps, `phws_temp`, `phwr_temp`, `shws_temp`, `shwr_temp`, `shw_flow`, `hw_dcplr_flow` (+ = supply → return), `hw_dp`, `hw_loop_press` (at the expansion tank), `hw_suct_press`, `hw_dis_press` |
+| 242011 / 242012 | 4010063 / 4010064 | East / West branch: `hw_remote_dp`, `hw_remote_press` (height set by `elevation_ft` in `hw_branches.csv`), `hw_eob_temp`, `hw_eob_vlv` (3-way valve) |
 
 **Boilers (Mode B).** Each boiler is its own device (`B-1` 4010051 …): a
 Lochinvar Crest FCB4000N with the object list from its ModBus and BACnet

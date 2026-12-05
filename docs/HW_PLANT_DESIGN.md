@@ -119,6 +119,13 @@ louver end switch are its Remote Interlock and Delayed Interlock.
 
 - **Fill pressure:** 12 psig static fill at the tank connection. It rises about 3 psi from cold fill to 180 °F.
 - **Waterlogged-tank fault:** pressure swings widely with temperature, and the relief valve lifts at 30 psig.
+- **Tank location:** the secondary pump suction header ("pumping away"). `hw_loop_press` is the tank pressure, so only temperature moves it.
+- **Pressures around the secondary loop** (`docs/HW_LOOP_PRESSURE_DESIGN.md`):
+  - `hw_suct_press`: suction header, equal to the tank pressure;
+  - `hw_dis_press`: discharge header, tank pressure plus the running secondary pumps' head;
+  - `hw_remote_press` (each branch): discharge less half the main and riser friction, less the branch's `elevation_ft`.
+
+  They follow pump speed and load valve position. With the pumps off, all read the tank pressure.
 
 ## 9. Power
 
@@ -139,16 +146,16 @@ louver end switch are its Remote Interlock and Delayed Interlock.
 |---|---|
 | Each boiler | Flame failure (intermittent ignition fail / lockout after 3 tries); unstable flame / dirty flame sensor (blocking dropouts and retries); high-limit trip; LWCO trip; flow switch failed open / stuck closed (fires without flow); blocked flue / condensate drain (cut-back, then lockout); gas valve fault; scaled heat exchanger (higher flue temperature, lower efficiency); supply / return sensor open or shorted; BACnet interface offline |
 | Each pump | All existing ACH580 drive faults, plus pump wear, cavitation, seized motor |
-| Plant | Building gas pressure low / high; louver stuck closed; decoupler flow meter failed; plant DP tube leak; header / decoupler sensor drift or failure; 3-way valve actuator failed; air in loop (noisy DP, poorer heat transfer); expansion tank waterlogged |
+| Plant | Building gas pressure low / high; louver stuck closed; decoupler flow meter failed; plant DP tube leak; header / decoupler sensor drift or failure; suction, discharge or branch remote pressure sensor failed (reads 0); 3-way valve actuator failed; air in loop (noisy DP, poorer heat transfer); expansion tank waterlogged |
 
 ## 11. BAS controllers and simulated devices
 
 | BAS controller | Device | Serves | Simulator I/O device (MAC) |
 |---|---|---|---|
 | HW plant | 242001 | Boiler BACnet integration, PHWP-1..3, boiler alarm inputs, louver, gas pressure, emergency stop, boiler room temperature, `utility_power` | 4010061 (61) |
-| HW secondary | 242002 | SHWP-1..3, primary / secondary header temperatures, secondary flow, decoupler flow, plant DP, loop pressure | 4010062 (62) |
-| East branch | 242011 | Remote DP, end-of-branch temperature, 3-way valve | 4010063 (63) |
-| West branch | 242012 | Remote DP, end-of-branch temperature, 3-way valve | 4010064 (64) |
+| HW secondary | 242002 | SHWP-1..3, primary / secondary header temperatures, secondary flow, decoupler flow, plant DP, loop pressure, suction / discharge header pressures | 4010062 (62) |
+| East branch | 242011 | Remote DP, remote pressure, end-of-branch temperature, 3-way valve | 4010063 (63) |
+| West branch | 242012 | Remote DP, remote pressure, end-of-branch temperature, 3-way valve | 4010064 (64) |
 
 - **Instance:** HWP-1.
 - **Boiler devices:** B-1..3 are simulated devices 4010051–4010053 (MACs 51–53).
@@ -164,9 +171,9 @@ louver end switch are its Remote Interlock and Delayed Interlock.
 - **Room:**
   - output `louver`;
   - inputs `louver_open`, `gas_press_ok`, `boiler_estop`, `boiler_rm_temp`, `utility_power`.
-- **Header and loop:** `phws_temp`, `phwr_temp`, `shws_temp`, `shwr_temp`, `shw_flow`, `hw_dcplr_flow`, `hw_dp`, `hw_loop_press`.
+- **Header and loop:** `phws_temp`, `phwr_temp`, `shws_temp`, `shwr_temp`, `shw_flow`, `hw_dcplr_flow`, `hw_dp`, `hw_loop_press`, `hw_suct_press`, `hw_dis_press`.
 - **Branches:**
-  - inputs `hw_remote_dp`, `hw_eob_temp`;
+  - inputs `hw_remote_dp`, `hw_remote_press`, `hw_eob_temp`;
   - output `hw_eob_vlv`.
 
   The names are the same on both branches, since each has its own controller.
@@ -178,7 +185,7 @@ louver end switch are its Remote Interlock and Delayed Interlock.
 | `boilers.csv` | `tag`, `sim_device`, `mac`, `controller_device`, `input_mbh`, `design_gpm`, `min_flow_gpm`, `turndown`, `hx_dp_ft`, `description` |
 | `primary_pumps.csv` | `tag`, `boiler`, `controller_device`, `design_gpm`, `design_head_ft`, `motor_hp`, `ct_range_amps`, `description` |
 | `secondary_pumps.csv` | `tag`, `controller_device`, `design_gpm`, `design_head_ft`, `motor_hp`, `ct_range_amps`, `description` |
-| `hw_branches.csv` | `tag`, `controller_device`, `load_share_pct`, `design_remote_dp_psi`, `eob_bypass_pct`, `description` |
+| `hw_branches.csv` | `tag`, `controller_device`, `load_share_pct`, `design_remote_dp_psi`, `eob_bypass_pct`, `elevation_ft` (branch-end gauge height above the plant, blank = 0), `description` |
 
 - **Dedicated pumps:** every boiler needs exactly one primary pump (its `boiler` column). The plant refuses to start and says which row is missing.
 - **Plant-wide settings:** design load, design OA, reheat floor, loop volume, fill pressure, and which controller gets each sensor.

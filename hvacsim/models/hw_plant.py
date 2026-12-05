@@ -18,6 +18,7 @@ from __future__ import annotations
 import datetime as _dt
 import json
 import math
+import random
 from typing import Any, Dict, List, Optional, Tuple
 
 from .base import EquipmentModel, FaultDef, ParamInfo, SignalDef
@@ -39,7 +40,8 @@ EQUIPMENT_DEFAULTS = {
                       "drive_model": "ach580"},
     "secondary_pumps": {"design_gpm": 600.0, "design_head_ft": 80.0, "motor_hp": 20.0, "ct_range_amps": 50.0,
                         "drive_model": "ach580"},
-    "branches": {"load_share_pct": 50.0, "design_remote_dp_psi": 6.0, "eob_bypass_pct": 5.0},
+    "branches": {"load_share_pct": 50.0, "design_remote_dp_psi": 6.0, "eob_bypass_pct": 5.0,
+                 "elevation_ft": 0.0},           # remote pressure sensor height above the plant (HW_LOOP_PRESSURE_DESIGN.md)
 }
 
 DEFAULT_LAYOUT: Dict[str, Any] = {
@@ -66,7 +68,11 @@ HEADER_SENSORS = {
     "hw_dcplr_flow": ("Decoupler flow (+ supply to return, - return to supply)", _GPM, "secondary"),
     "hw_dp": ("Secondary plant DP (across secondary headers)", _PSI, "secondary"),
     "hw_loop_press": ("Loop pressure at the expansion tank connection", _PSI, "secondary"),
+    # gauge pressures around the secondary loop (docs/HW_LOOP_PRESSURE_DESIGN.md); the tank is on the pump suction
+    "hw_suct_press": ("Secondary pump suction header pressure", _PSI, "secondary"),
+    "hw_dis_press": ("Secondary pump discharge header pressure", _PSI, "secondary"),
 }
+PRESSURE_SENSORS = ("hw_loop_press", "hw_suct_press", "hw_dis_press")
 
 PUMP_GROUPS = {"primary_pumps": "Primary HW pump", "secondary_pumps": "Secondary HW pump"}
 PUMP_FAULTS = {
@@ -142,6 +148,9 @@ class HwPlant(EquipmentModel):
         self.utility_ok = True
         self.estop = False
         self._build_meta()
+        # the loop pressure sensors draw their noise from their own stream, so adding them
+        # didn't change the noise (and the golden traces) of every other signal
+        self.rng_press = random.Random(None if seed is None else seed + 7919)
         super().__init__(params, seed)
 
     def _check_pumps(self) -> None:
@@ -259,7 +268,7 @@ class HwPlant(EquipmentModel):
             if units is None:
                 bi(dev, name, desc)
             else:
-                ai(dev, name, units, desc, 12.0 if units == _PSI and name == "hw_loop_press" else (130.0 if units == _F else 0.0))
+                ai(dev, name, units, desc, 12.0 if name in PRESSURE_SENSORS else (130.0 if units == _F else 0.0))
                 if units == _F:
                     faults.append(FaultDef(f"{name}_drift", f"{desc}: sensor drift", "Sensors", "number", 5.0, "°F"))
                     faults.append(FaultDef(f"{name}_failed", f"{desc}: sensor failed (open)", "Sensors"))
@@ -272,6 +281,8 @@ class HwPlant(EquipmentModel):
             FaultDef("louver_stuck_closed", "Combustion air louver stuck closed", "Plant"),
             FaultDef("air_in_loop", "Air in the loop (noisy DP, poorer heat transfer)", "Plant"),
             FaultDef("exp_tank_waterlogged", "Expansion tank waterlogged (pressure swings, relief lifts)", "Plant"),
+            FaultDef("hw_suct_press_failed", "Secondary pump suction pressure sensor failed (reads 0)", "Sensors"),
+            FaultDef("hw_dis_press_failed", "Secondary pump discharge pressure sensor failed (reads 0)", "Sensors"),
         ]
 
         # building branches
@@ -289,6 +300,9 @@ class HwPlant(EquipmentModel):
                 truth(f"{pre}.{k}", u, f"{tag} {d}")
             faults.append(FaultDef(f"{pre}_eob_vlv_failed", f"{tag} 3-way valve actuator failed", "Building"))
             faults.append(FaultDef(f"{pre}_dp_tube_leak", f"{tag} remote DP sensor tubing leak (reads low)", "Sensors"))
+            ai(dev, f"{pre}_hw_remote_press", _PSI, f"{tag} branch end supply pressure", 12.0, object_name="hw_remote_press")
+            truth(f"{pre}.press", _PSI, f"{tag} branch end supply pressure (true)")
+            faults.append(FaultDef(f"{pre}_hw_remote_press_failed", f"{tag} remote pressure sensor failed (reads 0)", "Sensors"))
         faults.append(FaultDef("load_spike", "Building load spike", "Building", "number", 30.0, "%"))
 
         for k, u, d in (("primary_flow", _GPM, "primary flow"), ("secondary_flow", _GPM, "secondary flow"),
@@ -299,6 +313,8 @@ class HwPlant(EquipmentModel):
                         ("phws_actual", _F, "true primary supply"), ("phwr_actual", _F, "true primary return"),
                         ("shws_actual", _F, "true secondary supply"), ("shwr_actual", _F, "true secondary return"),
                         ("plant_dp", _PSI, "true plant DP"), ("loop_press", _PSI, "true loop pressure"),
+                        ("suct_press", _PSI, "true secondary suction header pressure"),
+                        ("dis_press", _PSI, "true secondary discharge header pressure"),
                         ("room_temp", _F, "true boiler room temp"), ("louver_pos", "percent", "louver position"),
                         ("oat", _F, "OA temp in use")):
             truth(k, u, d)
@@ -410,6 +426,10 @@ class HwPlant(EquipmentModel):
         self.plant_dp_ft = 0.0
         self.room = 70.0
         self.loop_press = p["fill_pressure_psi"]
+        self.suct_press = self.dis_press = self.loop_press
+        self.h_sec = 0.0
+        for b in self.branches:
+            b["press"] = self.loop_press - float(b.get("elevation_ft") or 0.0) / FT_PER_PSI
         self.relief = False
         self.sens: Dict[str, float] = {}
         start = p["clock_start"]
@@ -572,6 +592,7 @@ class HwPlant(EquipmentModel):
         qd = root(resid, lo, hi, xtol=0.05)
         dp = r_dec * qd * abs(qd)
         qs, hs = sec_flow(dp)
+        self.h_sec = max(0.0, hs)                    # secondary pumps' header head (discharge - suction)
         for x in prim:
             x.flow = x.flow_at(dp)
             x.head = x.pump_head(x.flow) if x.flow > 0 else x.shutoff * x.speed * x.speed
@@ -735,6 +756,7 @@ class HwPlant(EquipmentModel):
         press = p["fill_pressure_psi"] + slope * (t_avg - 60.0)
         self.relief = press >= p["relief_psi"]
         self.loop_press = min(press, p["relief_psi"] + 0.5)
+        self._pressures()
 
         # ---------------- boiler room ----------------
         firing = sum(b["unit"].gas_mbh for b in self.boilers) / 1000.0
@@ -749,6 +771,19 @@ class HwPlant(EquipmentModel):
             self.sens[name] = old + (val - old) * min(1.0, h / 15.0)
 
     # ------------------------------------------------------------- publish
+
+    def _pressures(self) -> None:
+        """Gauge pressures around the secondary loop (docs/HW_LOOP_PRESSURE_DESIGN.md section 4).
+
+        The expansion tank is on the secondary pump suction, so the suction header is at the
+        tank pressure; the discharge header adds the pumps' head; a branch end loses half the
+        main and riser friction (the supply half, (A)) and the static head of its elevation."""
+        h_sec = getattr(self, "h_sec", 0.0) if self.qs > 1.0 else 0.0
+        self.suct_press = self.loop_press
+        self.dis_press = self.loop_press + h_sec / FT_PER_PSI
+        for b in self.branches:
+            friction = self.r_main * self.qs ** 2 + b["r_riser"] * b["q"] ** 2 if self.qs > 1.0 else 0.0
+            b["press"] = self.dis_press - 0.5 * friction / FT_PER_PSI - float(b.get("elevation_ft") or 0.0) / FT_PER_PSI
 
     def _noise(self, sd: float) -> float:
         return self.rng.gauss(0.0, sd) if sd > 0 else 0.0
@@ -796,6 +831,9 @@ class HwPlant(EquipmentModel):
         dp_meas = self.plant_dp_ft / FT_PER_PSI * (0.5 if self.fault("hw_dp_tube_leak") else 1.0)
         s["hw_dp"] = round(max(0.0, dp_meas + self._noise(noisy)), 2)
         s["hw_loop_press"] = round(self.loop_press + self._noise(0.05), 2)
+        pn = lambda: self.rng_press.gauss(0.0, 0.05)      # own stream: see __init__
+        s["hw_suct_press"] = 0.0 if self.fault("hw_suct_press_failed") else round(self.suct_press + pn(), 2)
+        s["hw_dis_press"] = 0.0 if self.fault("hw_dis_press_failed") else round(self.dis_press + pn(), 2)
         s["utility_power"] = bool(getattr(self, "utility_avail", self.utility_ok))   # phase monitor: the real utility
         s["louver_open"] = self.louver.open_switch()
         s["gas_press_ok"] = not (self.fault("gas_press_low") or self.fault("gas_press_high"))
@@ -816,6 +854,9 @@ class HwPlant(EquipmentModel):
             s[f"{pre}.eob_pos"] = round(100.0 * b["eob_pos"], 0)
             s[f"{pre}.conn_flow"] = round(b["q_conn"], 1)
             s[f"{pre}.eob_temp"] = round(b["t_eob"], 1)
+            s[f"{pre}_hw_remote_press"] = (0.0 if self.fault(f"{pre}_hw_remote_press_failed")
+                                           else round(b["press"] + pn(), 2))
+            s[f"{pre}.press"] = round(b["press"], 2)
         s["primary_flow"] = round(self.qp, 0)
         s["secondary_flow"] = round(self.qs, 0)
         s["dcplr_flow"] = round(self.qd, 0)
@@ -830,6 +871,8 @@ class HwPlant(EquipmentModel):
         s["shwr_actual"] = round(self.t_br, 2)
         s["plant_dp"] = round(self.plant_dp_ft / FT_PER_PSI, 2)
         s["loop_press"] = round(self.loop_press, 2)
+        s["suct_press"] = round(self.suct_press, 2)
+        s["dis_press"] = round(self.dis_press, 2)
         s["room_temp"] = round(self.room, 1)
         s["louver_pos"] = round(100.0 * self.louver.pos, 0)
         s["oat"] = round(p["oat"], 1)

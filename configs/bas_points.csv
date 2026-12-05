@@ -290,7 +290,11 @@ HWP-1,shw_flow,shw_flow_1,,Secondary HW flow
 HWP-1,hw_dcplr_flow,hw_dcplr_flow_1,,"Decoupler flow (+ supply to return, - return to supply)"
 HWP-1,hw_dp,hw_dp_1,,Secondary plant DP (across secondary headers)
 HWP-1,hw_loop_press,hw_loop_press_1,,Loop pressure at the expansion tank connection
+HWP-1,hw_suct_press,hw_suct_press_1,,Secondary pump suction header pressure
+HWP-1,hw_dis_press,hw_dis_press_1,,Secondary pump discharge header pressure
 HWP-1,east_hw_remote_dp,hw_remote_dp_1,,EAST branch remote DP
 HWP-1,east_hw_eob_temp,hw_eob_temp_1,,EAST end-of-branch supply temp
+HWP-1,east_hw_remote_press,hw_remote_press_1,,EAST branch end supply pressure
 HWP-1,west_hw_remote_dp,hw_remote_dp_1,,WEST branch remote DP
 HWP-1,west_hw_eob_temp,hw_eob_temp_1,,WEST end-of-branch supply temp
+HWP-1,west_hw_remote_press,hw_remote_press_1,,WEST branch end supply pressure

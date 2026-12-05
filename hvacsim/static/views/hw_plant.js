@@ -45,7 +45,7 @@
         <th>Pump</th><th>Drive</th><th>Hz</th><th>gpm</th><th>Head ft</th><th>Amps</th><th>Keypad</th></tr></thead><tbody id="hp_pumps"></tbody></table></div>
       <h3>Decoupler and loop</h3><div id="hp_dec"></div>
       <h3>Building branches</h3><div class="scroll"><table><thead><tr>
-        <th>Branch</th><th>Load · met MBH</th><th>Flow gpm</th><th>Coil valves</th><th>Remote DP psi</th><th>Return °F</th>
+        <th>Branch</th><th>Load · met MBH</th><th>Flow gpm</th><th>Coil valves</th><th>Remote DP psi</th><th>Remote psig</th><th>Return °F</th>
         <th>End of branch °F</th><th>3-way valve</th><th>Connected gpm</th></tr></thead><tbody id="hp_br"></tbody></table></div>
       <h3>BACnet devices</h3><table><tbody id="hp_dev"></tbody></table>
     </div>`,
@@ -102,14 +102,15 @@
       $('hp_dec').innerHTML = `<table><tbody><tr>
         <td>Decoupler</td><td class="v"><b>${f0(Math.abs(d))} gpm</b> ${Math.abs(d) < 5 ? pill('balanced', 'on') : d > 0
           ? pill('supply → return: hot water short-circuits to the boilers', 'warn') : pill('return → supply: return water mixes into the building supply', 'warn')}</td></tr>
-        <tr><td>Loop pressure</td><td class="v">${f1(g.loop_press)} psig ${g.relief_lifting ? pill('RELIEF LIFTING', 'err') : ''}</td></tr>
+        <tr><td>Loop pressure</td><td class="v">tank ${f1(g.loop_press)} · secondary pump suction ${f1(g.suct_press)}
+          · discharge <b>${f1(g.dis_press)}</b> psig ${g.relief_lifting ? pill('RELIEF LIFTING', 'err') : ''}</td></tr>
         <tr><td>Boiler room</td><td class="v">${f1(g.room_temp)}°F · louver ${f0(g.louver_pos)}% ${g.louver_open ? pill('proven', 'on') : pill('not proven')}
           · gas ${g.gas_press_ok ? pill('normal', 'on') : pill('ALARM', 'err')}</td></tr></tbody></table>`;
 
       $('hp_br').innerHTML = (L.branches || []).map(b => `<tr><td><b>${tag(b)}</b></td>
         <td class="v">${f0(g[b + '.load'])} · ${f0(g[b + '.met'])}${g[b + '.met'] < g[b + '.load'] - 20 ? ' ' + pill('UNMET', 'err') : ''}</td>
         <td class="v">${f0(g[b + '.flow'])}</td><td class="v">${f0(g[b + '.valve'])}%</td>
-        <td class="v">${f1(g[b + '_hw_remote_dp'])}</td><td class="v">${f1(g[b + '.rwt'])}</td>
+        <td class="v">${f1(g[b + '_hw_remote_dp'])}</td><td class="v">${f1(g[b + '_hw_remote_press'])}</td><td class="v">${f1(g[b + '.rwt'])}</td>
         <td class="v">${f1(g[b + '_hw_eob_temp'])}</td><td class="v">${f0(g[b + '.eob_pos'])}% · ${f1(g[b + '.eob_flow'])} gpm</td>
         <td class="v">${f1(g[b + '.conn_flow'])} <span class="muted">${(L.connected || []).filter(c => c.branch === tag(b)).map(c =>
           `<a class="ulink" href="#${encodeURIComponent(c.name)}">${c.name}</a>`).join(', ')}</span></td></tr>`).join('');

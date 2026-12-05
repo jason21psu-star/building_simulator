@@ -116,9 +116,9 @@ def test_export_keeps_edited_names_adds_new_points_and_drops_stale_rows(tmp_path
     out = tmp_path / "configs" / "bas_points.csv"
     out.write_text(HEADER + "AHU-1,ma_temp,MA-T,,mine\nUH-1,space_temp,,\"analog-value,9\",\nGONE-1,x,y,,\n")
     summary = export_bas_points(str(host_yaml), str(out))
-    assert "294 points (2 kept, 292 added" in summary and "dropped" in summary and "GONE-1 x" in summary
+    assert "298 points (2 kept, 296 added" in summary and "dropped" in summary and "GONE-1 x" in summary
     pf = PointsFile.load(out)
-    assert len(pf.rows) == 294
+    assert len(pf.rows) == 298
     assert pf.rows[("AHU-1", "ma_temp")]["object_name"] == "MA-T"
     assert pf.rows[("AHU-1", "ma_temp")]["description"] == "mine"
     assert pf.rows[("UH-1", "space_temp")]["object"] == "analog-value,9"

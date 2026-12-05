@@ -42,9 +42,10 @@ def test_points_and_controllers():
     assert {"phwp1_ss", "louver"} <= set(io[242001]["bo"])
     assert "shwp2_vfd_spd" in io[242002]["ao"]
     assert {o for _s, o in io[242002]["writes"]} >= {"phws_temp", "shws_temp", "shw_flow", "hw_dcplr_flow",
-                                                       "hw_dp", "hw_loop_press"}
+                                                       "hw_dp", "hw_loop_press", "hw_suct_press", "hw_dis_press"}
     # branch points have the same object names on each branch controller
-    assert io[242011]["writes"] == [("east_hw_remote_dp", "hw_remote_dp"), ("east_hw_eob_temp", "hw_eob_temp")]
+    assert io[242011]["writes"] == [("east_hw_remote_dp", "hw_remote_dp"), ("east_hw_eob_temp", "hw_eob_temp"),
+                                    ("east_hw_remote_press", "hw_remote_press")]
     assert m.io_names["west_hw_eob_vlv"] == "hw_eob_vlv"
     names = [d["tag"] for d in m.bacnet_devices()]
     assert names == ["B-1", "B-2", "B-3"]

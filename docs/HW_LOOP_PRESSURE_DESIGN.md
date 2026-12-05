@@ -1,7 +1,7 @@
 # HW plant loop pressures: design
 
-Status: **for review**. Answer the questions in section 6; each has a
-proposed default. The build starts once they are answered.
+Status: **built** (2026-12-05). The owner accepted every default in
+section 6. Section 8 records what was built.
 
 ## 1. What was reported (2026-12-05)
 
@@ -176,3 +176,39 @@ Default: **not in this change**; it can follow the same pattern later.
 6. Docs: `HW_PLANT_DESIGN.md` section 8 and the point list, the README's HW
    plant table, and as-built notes here.
 7. Work on a branch; merge to `main` after your review.
+
+## 8. As built
+
+- **Defaults taken:**
+  - Q1: all three sensors;
+  - Q2: `elevation_ft` column, blank in station 1;
+  - Q3: failed faults read 0;
+  - Q4–Q6: no change.
+- **Pump head:** the secondary header head `H_s` comes from the same pump
+  solve that gives the secondary flow, so the discharge pressure is
+  consistent with the flow every step. With the secondary flow under 1 gpm,
+  the head and friction are taken as 0, so every pressure reads `P_tank`.
+- **Noise:** the new sensors draw their noise (σ 0.05 psi) from a separate
+  random stream. Existing signals are unchanged and the golden traces still
+  match.
+- **Points:** the new points are added after the existing ones on 242002 and
+  242011 / 242012. `configs/bas_points.csv` has four new rows with `_1` names:
+  - `hw_suct_press_1`;
+  - `hw_dis_press_1`;
+  - `hw_remote_press_1` (East and West).
+
+  The file now has 298 rows.
+- **Page:**
+  - The loop pressure row reads "tank · secondary pump suction · discharge".
+  - The branch table has a "Remote psig" column.
+- **Truth signals:** `suct_press`, `dis_press`, `<branch>.press`.
+- **Tests:** `tests/test_hw_pressure.py` (9 tests).
+- **Measured on station 1** (HWP-1 with AHU-1 and the VAVs, psig):
+
+  | Test | Tank / suction | Discharge | East branch end |
+  |---|---|---|---|
+  | SHWP-1 at 40 % | 13.2 | 16.5 | 15.2 |
+  | SHWP-1 at 70 % | 13.2 | 23.3 | 19.1 |
+  | SHWP-1 at 100 % | 13.2 | 41.0 | 35.1 |
+  | AHU-1 HW valve 0 % → 100 % (pump at 100 %) | unchanged | 40.4 → 37.5 | 34.3 → 30.1 |
+  | SHWP-1 off | 13.1 | 13.1 | 13.1 |

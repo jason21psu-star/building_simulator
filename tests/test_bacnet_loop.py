@@ -218,7 +218,7 @@ async def _station_names():
     host = Host(load_host_config("configs/station-1.yaml"), demo=True, demo_controllers=False)
     try:
         pts = [(u.name, p) for u in host.units for link in u.all_links() for p in link.points]
-        assert len(pts) == 294
+        assert len(pts) == 298
         assert all(p.in_points_file is True for _u, p in pts)
         names = {(u, p.signal): p.object_name for u, p in pts}
         assert names[("AHU-1", "ma_temp")] == "ma_temp_1"
